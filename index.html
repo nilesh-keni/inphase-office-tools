@@ -615,6 +615,37 @@
         display: none !important;
       }
     }
+    /* Apple Per-App Accessibility Overrides */
+    html.a11y-large-text { font-size: 18px; }
+    html.a11y-high-contrast .liquid-glass,
+    html.a11y-high-contrast .liquid-glass-strong,
+    html.a11y-high-contrast .liquid-glass-subtle {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      background: #ffffff !important;
+      border: 2px solid #0f172a !important;
+      box-shadow: none !important;
+    }
+    html.dark.a11y-high-contrast .liquid-glass,
+    html.dark.a11y-high-contrast .liquid-glass-strong,
+    html.dark.a11y-high-contrast .liquid-glass-subtle {
+      background: #121214 !important;
+      border: 2px solid #f8fafc !important;
+    }
+    html.a11y-high-contrast .liquid-glass-sheen::before { display: none !important; }
+    html.a11y-high-contrast .text-slate-500,
+    html.a11y-high-contrast .text-slate-400 { color: #334155 !important; }
+    html.dark.a11y-high-contrast .text-slate-500,
+    html.dark.a11y-high-contrast .text-slate-400 { color: #e2e8f0 !important; }
+    html.a11y-reduce-motion *,
+    html.a11y-reduce-motion *::before,
+    html.a11y-reduce-motion *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+    html.a11y-reduce-motion .liquid-glass-sheen::before { display: none !important; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
@@ -669,6 +700,11 @@
           <span>Add any new features or if find any issues</span>
         </a>
 
+        <button id="btnInstallApp" type="button" aria-label="Install WebP Studio app" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Install App</span>
+        </button>
+
         <button id="btnOpenCmdK" type="button" aria-label="Open command palette (Ctrl+K)" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition">
           <i data-lucide="search" class="w-3.5 h-3.5"></i>
           <span class="hidden sm:inline">Quick Jump</span>
@@ -681,6 +717,16 @@
           <span class="sm:hidden">Samples</span>
         </button>
 
+        <button id="btnRecentExports" type="button" aria-label="Recent exports" aria-expanded="false" aria-haspopup="dialog" class="relative hidden items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition">
+          <i data-lucide="history" class="w-3.5 h-3.5"></i>
+          <span class="hidden md:inline">Recent</span>
+          <span id="recentExportsBadge" class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-brand-600 text-white">0</span>
+        </button>
+
+        <button id="btnA11yMenu" type="button" aria-label="Accessibility display settings" aria-expanded="false" aria-haspopup="dialog" title="Accessibility & Display (Larger Text, High Contrast, Reduce Motion)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">
+          Aa
+        </button>
+
         <button id="btnThemeToggle" type="button" aria-label="Toggle dark mode" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition">
           <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
           <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
@@ -689,20 +735,35 @@
     </div>
   </header>
 
-  <!-- Main Workspace -->
-  <main id="mainContent" tabindex="-1" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6">
+  <!-- Screen-reader polite announcer -->
+  <div id="srLiveRegion" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
-    <!-- Studio Mode Switcher (Image Converter vs PDF Tools) -->
-    <nav aria-label="Studio workspace switcher" class="mb-5 flex flex-wrap items-center justify-between gap-3">
-      <div role="tablist" aria-label="Workspace mode" class="liquid-glass liquid-glass-sheen inline-flex items-center p-1 rounded-full w-full sm:w-auto">
-        <button id="studioTabImage" role="tab" aria-selected="true" aria-controls="imageStudioView" type="button" class="studio-mode-btn lg-active-pill flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition">
-          <i data-lucide="image" class="w-4 h-4 text-brand-600 dark:text-brand-400"></i>
-          Image Converter
+  <!-- Main Workspace -->
+  <main id="mainContent" tabindex="-1" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-5 pb-24 sm:py-6">
+
+    <!-- Studio Mode Switcher (Desktop/Tablet Top Pill Bar — Mobile uses Apple HIG Bottom Tab Bar) -->
+    <nav aria-label="Studio workspace switcher" class="hidden sm:flex mb-5 flex-wrap items-center justify-between gap-3">
+      <div id="desktopStudioTablist" role="tablist" aria-label="Workspace mode" class="liquid-glass liquid-glass-sheen inline-flex items-center gap-1 p-1 rounded-full overflow-x-auto no-scrollbar max-w-full">
+        <button id="studioTabImage" role="tab" aria-selected="true" aria-controls="imageStudioView" type="button" class="studio-mode-btn lg-active-pill shrink-0 inline-flex items-center justify-center gap-2 px-3.5 lg:px-4 py-2 rounded-full text-xs lg:text-sm font-semibold whitespace-nowrap transition">
+          <i data-lucide="image" class="w-4 h-4 shrink-0 text-brand-600 dark:text-brand-400"></i>
+          <span>Image Converter</span>
         </button>
-        <button id="studioTabPdf" role="tab" aria-selected="false" aria-controls="pdfStudioView" type="button" class="studio-mode-btn flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition">
-          <i data-lucide="file-text" class="w-4 h-4"></i>
-          PDF Tools
-          <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-brand-600 text-white">22</span>
+        <button id="studioTabPdf" role="tab" aria-selected="false" aria-controls="pdfStudioView" type="button" class="studio-mode-btn shrink-0 inline-flex items-center justify-center gap-2 px-3.5 lg:px-4 py-2 rounded-full text-xs lg:text-sm font-semibold whitespace-nowrap text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition">
+          <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i>
+          <span>PDF Tools</span>
+          <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-brand-600 text-white shrink-0">22</span>
+        </button>
+        <button id="studioTabUpscale" role="tab" aria-selected="false" aria-controls="upscaleStudioView" type="button" class="studio-mode-btn shrink-0 inline-flex items-center justify-center gap-2 px-3.5 lg:px-4 py-2 rounded-full text-xs lg:text-sm font-semibold whitespace-nowrap text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition">
+          <i data-lucide="sparkles" class="w-4 h-4 shrink-0"></i>
+          <span>AI Upscaler</span>
+        </button>
+        <button id="studioTabBg" role="tab" aria-selected="false" aria-controls="bgStudioView" type="button" class="studio-mode-btn shrink-0 inline-flex items-center justify-center gap-2 px-3.5 lg:px-4 py-2 rounded-full text-xs lg:text-sm font-semibold whitespace-nowrap text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition">
+          <i data-lucide="scissors" class="w-4 h-4 shrink-0"></i>
+          <span>BG Remover</span>
+        </button>
+        <button id="studioTabQr" role="tab" aria-selected="false" aria-controls="qrStudioView" type="button" class="studio-mode-btn shrink-0 inline-flex items-center justify-center gap-2 px-3.5 lg:px-4 py-2 rounded-full text-xs lg:text-sm font-semibold whitespace-nowrap text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition">
+          <i data-lucide="qr-code" class="w-4 h-4 shrink-0"></i>
+          <span>QR Studio</span>
         </button>
       </div>
     </nav>
@@ -989,6 +1050,32 @@
               </label>
             </div>
 
+            <!-- Crop & Aspect Ratio Presets -->
+            <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">Crop &amp; Aspect Ratio</span>
+                <span id="lblCropRatio" class="text-[11px] font-semibold text-brand-600 dark:text-brand-400">Original</span>
+              </div>
+              <div role="group" aria-label="Crop aspect ratio presets" class="grid grid-cols-3 gap-1.5">
+                <button type="button" data-crop-ratio="none" class="crop-ratio-btn py-1.5 rounded-lg text-[11px] font-semibold bg-brand-600 text-white transition">Original</button>
+                <button type="button" data-crop-ratio="1:1" class="crop-ratio-btn py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">1:1 Square</button>
+                <button type="button" data-crop-ratio="4:5" class="crop-ratio-btn py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">4:5 Social</button>
+                <button type="button" data-crop-ratio="16:9" class="crop-ratio-btn py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">16:9 Banner</button>
+                <button type="button" data-crop-ratio="3:2" class="crop-ratio-btn py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">3:2 Photo</button>
+                <button type="button" data-crop-ratio="4:3" class="crop-ratio-btn py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">4:3 Classic</button>
+              </div>
+              <div id="cropAnchorRow" class="hidden flex items-center justify-between gap-2 pt-1">
+                <label for="selCropAnchor" class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Crop Focus</label>
+                <select id="selCropAnchor" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white">
+                  <option value="center">Center</option>
+                  <option value="top">Top</option>
+                  <option value="bottom">Bottom</option>
+                  <option value="left">Left</option>
+                  <option value="right">Right</option>
+                </select>
+              </div>
+            </div>
+
             <!-- Watermark -->
             <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
               <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
@@ -1251,9 +1338,542 @@
       </div>
 
     </div><!-- /#pdfStudioView -->
+
+    <!-- ==================== AI UPSCALER VIEW ==================== -->
+    <div id="upscaleStudioView" role="tabpanel" aria-labelledby="studioTabUpscale" class="hidden space-y-4">
+      <!-- Compact Header Bar -->
+      <section class="liquid-glass liquid-glass-sheen rounded-xl px-3.5 py-2.5 sm:px-4 sm:py-3 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-1.5 truncate">
+            <i data-lucide="sparkles" class="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0"></i>
+            <span>AI Upscaler</span>
+            <span class="hidden sm:inline text-xs font-normal text-slate-500 dark:text-slate-400">&mdash; ESRGAN 2&times;&ndash;4&times; or Instant Crisp</span>
+          </h2>
+        </div>
+        <button id="btnUpscaleTrySample" type="button" class="shrink-0 liquid-glass-subtle liquid-glass-sheen border border-slate-200/80 dark:border-slate-700/80 inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-brand-400 transition">
+          <i data-lucide="wand-2" class="w-3.5 h-3.5 text-brand-600 dark:text-brand-400"></i>
+          <span>Sample</span>
+        </button>
+      </section>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left Controls Sidebar -->
+        <aside class="order-2 lg:order-1 lg:col-span-4 space-y-4">
+          <div class="liquid-glass liquid-glass-sheen rounded-2xl p-5 space-y-5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="sliders" class="w-4 h-4 text-brand-600 dark:text-brand-400"></i>
+                Upscale Settings
+              </h3>
+              <span id="upscaleEngineBadge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800/60">ESRGAN AI</span>
+            </div>
+
+            <!-- Engine Selector -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">Upscaling Engine</label>
+              <div class="space-y-2">
+                <button type="button" data-upscale-engine="ai-slim" class="upscale-engine-btn w-full text-left p-3 rounded-xl border-2 border-brand-500 bg-brand-50/70 dark:bg-brand-950/40 transition">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-slate-900 dark:text-white">ESRGAN Slim (AI Fast)</span>
+                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-brand-600 text-white">Recommended</span>
+                  </div>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Browser neural super-resolution (2&times;, 3&times;, 4&times;). Best speed &amp; detail balance.</p>
+                </button>
+                <button type="button" data-upscale-engine="ai-medium" class="upscale-engine-btn w-full text-left p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-slate-900 dark:text-white">ESRGAN Medium (AI High Detail)</span>
+                    <span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">2&times; / 4&times;</span>
+                  </div>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Deeper neural network for finer textures. Slower on large images.</p>
+                </button>
+                <button type="button" data-upscale-engine="crisp" class="upscale-engine-btn w-full text-left p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-slate-900 dark:text-white">Instant Crisp (Fast Local)</span>
+                    <span class="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">0 MB download</span>
+                  </div>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Multi-step Lanczos/Bicubic + Unsharp Mask. Instant for huge photos &amp; logos.</p>
+                </button>
+              </div>
+            </div>
+
+            <!-- Scale Factor -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">Scale Factor</label>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" data-upscale-scale="2" class="upscale-scale-btn py-2.5 rounded-xl text-xs font-bold border-2 border-brand-500 bg-brand-50/70 dark:bg-brand-950/40 text-brand-700 dark:text-brand-300 transition">2&times;</button>
+                <button type="button" data-upscale-scale="3" class="upscale-scale-btn py-2.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700 transition">3&times;</button>
+                <button type="button" data-upscale-scale="4" class="upscale-scale-btn py-2.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700 transition">4&times;</button>
+              </div>
+              <p id="upscaleScaleHint" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">Output size updates automatically once you load an image.</p>
+            </div>
+
+            <!-- Sharpness Boost -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="rngUpscaleSharp" class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Edge Sharpening</label>
+                <span id="lblUpscaleSharp" class="text-xs font-bold text-brand-600 dark:text-brand-400">25%</span>
+              </div>
+              <input id="rngUpscaleSharp" type="range" min="0" max="100" value="25" class="w-full" />
+            </div>
+
+            <!-- Output Format & Quality -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="selUpscaleFormat" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Output Format</label>
+                <select id="selUpscaleFormat" class="w-full px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100">
+                  <option value="image/png">PNG (Lossless)</option>
+                  <option value="image/webp">WebP (Small)</option>
+                  <option value="image/jpeg">JPEG (Photo)</option>
+                </select>
+              </div>
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="rngUpscaleQuality" class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Quality</label>
+                  <span id="lblUpscaleQuality" class="text-xs font-bold text-brand-600 dark:text-brand-400">92%</span>
+                </div>
+                <input id="rngUpscaleQuality" type="range" min="50" max="100" value="92" class="w-full mt-1.5" />
+              </div>
+            </div>
+
+            <!-- Primary Upscale Action -->
+            <div class="pt-1 flex gap-2">
+              <button id="btnRunUpscale" type="button" disabled class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold bg-brand-600 hover:bg-brand-700 disabled:opacity-45 disabled:cursor-not-allowed text-white shadow-sm transition">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                <span id="btnRunUpscaleLabel">Upscale 2&times;</span>
+              </button>
+              <button id="btnCancelUpscale" type="button" class="hidden px-3.5 py-3 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition">
+                Cancel
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Right Stage: Dropzone, Progress, Before/After Inspector -->
+        <section class="order-1 lg:order-2 lg:col-span-8 space-y-4">
+          <!-- Dropzone -->
+          <div id="upscaleDropzone" tabindex="0" role="button" aria-label="Upload image to upscale" class="dropzone-ring liquid-glass liquid-glass-sheen rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 p-8 sm:p-10 text-center cursor-pointer hover:border-brand-500 transition">
+            <input id="upscaleFileInput" type="file" accept="image/*" multiple class="hidden" />
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-brand-50 dark:bg-brand-950/60 flex items-center justify-center mb-3">
+              <i data-lucide="image-plus" class="w-7 h-7 text-brand-600 dark:text-brand-400"></i>
+            </div>
+            <p class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">Drop one or multiple images here, click to browse, or paste (Ctrl+V)</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Supports PNG, JPG, WebP, GIF, BMP &bull; AI mode works best on images up to 1200px (larger images use tiled patches)</p>
+          </div>
+
+          <!-- Progress Banner -->
+          <div id="upscaleProgressBox" class="hidden liquid-glass rounded-2xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span id="upscaleProgressText" class="font-semibold text-slate-800 dark:text-slate-100">Loading ESRGAN AI model...</span>
+              <span id="upscaleProgressPct" class="font-bold text-brand-600 dark:text-brand-400 tabular-nums">0%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+              <div id="upscaleProgressBar" class="h-full bg-brand-600 rounded-full transition-all duration-150" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Batch Queue Strip (shown when 2+ images loaded) -->
+          <div id="upscaleBatchBar" class="hidden liquid-glass rounded-2xl p-3 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span id="upscaleBatchLabel" class="text-xs font-bold text-slate-800 dark:text-slate-100">Batch Queue (0 images)</span>
+              <div class="flex items-center gap-2">
+                <button id="btnUpscaleAddMore" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition">+ Add</button>
+                <button id="btnUpscaleZipAll" type="button" class="hidden inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+                  <i data-lucide="archive" class="w-3.5 h-3.5"></i>
+                  Download All (ZIP)
+                </button>
+              </div>
+            </div>
+            <div id="upscaleBatchThumbs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+          </div>
+
+          <!-- Loaded Image / Comparison Workspace -->
+          <div id="upscaleStageCard" class="hidden liquid-glass liquid-glass-sheen rounded-2xl overflow-hidden">
+            <!-- Top Meta Bar -->
+            <div class="px-4 py-3 border-b border-slate-200/70 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div id="upscaleFileName" class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">image.png</div>
+                <div id="upscaleDimsMeta" class="text-[11px] text-slate-500 dark:text-slate-400"></div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button id="btnUpscaleZoomFit" type="button" class="upscale-zoom-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-brand-600 text-white transition">Fit</button>
+                <button id="btnUpscaleZoom100" type="button" class="upscale-zoom-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition">100%</button>
+                <button id="btnUpscaleZoom200" type="button" class="upscale-zoom-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition">200%</button>
+                <button id="btnUpscaleReset" type="button" class="ml-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 transition" title="Load a different image">
+                  <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 inline"></i> New
+                </button>
+              </div>
+            </div>
+
+            <!-- Interactive Split-Slider Preview -->
+            <div id="upscaleViewport" class="checkerboard relative overflow-auto max-h-[520px] min-h-[280px] flex items-center justify-center p-4">
+              <div id="upscaleCompareWrap" class="relative inline-block select-none max-w-full">
+                <img id="upscaleImgAfter" alt="Upscaled preview" class="block max-w-full max-h-[460px] w-auto h-auto rounded-lg shadow-md" />
+                <div id="upscaleBeforeClip" class="hidden absolute inset-0 overflow-hidden rounded-lg pointer-events-none" style="clip-path: inset(0 50% 0 0);">
+                  <img id="upscaleImgBefore" alt="Original low-resolution preview" class="block w-full h-full object-fill" />
+                </div>
+                <div id="upscaleDividerLine" class="hidden absolute top-0 bottom-0 w-0.5 bg-white shadow-[0_0_8px_rgba(0,0,0,0.65)] pointer-events-none" style="left: 50%;">
+                  <div class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-brand-600 text-white shadow-lg flex items-center justify-center border-2 border-white">
+                    <i data-lucide="move-horizontal" class="w-4 h-4"></i>
+                  </div>
+                </div>
+                <span id="upscaleTagBefore" class="hidden absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-950/75 text-white backdrop-blur-sm pointer-events-none">Original</span>
+                <span id="upscaleTagAfter" class="hidden absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-brand-600/90 text-white backdrop-blur-sm pointer-events-none">Upscaled</span>
+              </div>
+            </div>
+
+            <!-- Accessible Split Slider Control -->
+            <div id="upscaleSplitBar" class="hidden px-4 py-3 border-t border-slate-200/70 dark:border-slate-800/80 flex items-center gap-3">
+              <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">Original</span>
+              <input id="rngUpscaleSplit" type="range" min="0" max="100" value="50" aria-label="Before and after upscale comparison split" class="w-full" />
+              <span class="text-[11px] font-semibold text-brand-600 dark:text-brand-400 shrink-0">Upscaled</span>
+            </div>
+
+            <!-- Action Buttons -->
+            <div id="upscaleResultActions" class="hidden px-4 py-3.5 border-t border-slate-200/70 dark:border-slate-800/80 bg-slate-50/70 dark:bg-slate-900/40 flex flex-wrap items-center justify-between gap-2">
+              <div id="upscaleResultStats" class="text-xs font-medium text-slate-600 dark:text-slate-300"></div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="btnUpscaleDownload" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                  Download
+                </button>
+                <button id="btnUpscaleCopy" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-brand-400 transition">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                  Copy
+                </button>
+                <button id="btnUpscaleSendConverter" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-brand-400 transition">
+                  <i data-lucide="arrow-right-circle" class="w-3.5 h-3.5 text-brand-600 dark:text-brand-400"></i>
+                  Send to Converter
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div><!-- /#upscaleStudioView -->
+
+    <!-- ==================== AI BACKGROUND REMOVER VIEW ==================== -->
+    <div id="bgStudioView" role="tabpanel" aria-labelledby="studioTabBg" class="hidden space-y-4">
+      <section class="liquid-glass liquid-glass-sheen rounded-xl px-3.5 py-2.5 sm:px-4 sm:py-3 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-1.5 truncate">
+            <i data-lucide="scissors" class="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0"></i>
+            <span>BG Remover</span>
+            <span class="hidden sm:inline text-xs font-normal text-slate-500 dark:text-slate-400">&mdash; Transparent cutout or clean studio backdrop</span>
+          </h2>
+        </div>
+        <button id="btnBgTrySample" type="button" class="shrink-0 liquid-glass-subtle liquid-glass-sheen border border-slate-200/80 dark:border-slate-700/80 inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-brand-400 transition">
+          <i data-lucide="wand-2" class="w-3.5 h-3.5 text-brand-600 dark:text-brand-400"></i>
+          <span>Sample</span>
+        </button>
+      </section>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <aside class="order-2 lg:order-1 lg:col-span-4 space-y-4">
+          <div class="liquid-glass liquid-glass-sheen rounded-2xl p-5 space-y-5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="sliders" class="w-4 h-4 text-brand-600 dark:text-brand-400"></i>
+                Cutout Settings
+              </h3>
+              <span id="bgEngineBadge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800/60">AI Ready</span>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">Removal Mode</label>
+              <div class="space-y-2">
+                <button type="button" data-bg-engine="ai" class="bg-engine-btn w-full text-left p-3 rounded-xl border-2 border-brand-500 bg-brand-50/70 dark:bg-brand-950/40 transition">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-slate-900 dark:text-white">AI Subject Cutout</span>
+                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-brand-600 text-white">Best</span>
+                  </div>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Browser ONNX neural segmentation for complex scenes, people &amp; products.</p>
+                </button>
+                <button type="button" data-bg-engine="smart" class="bg-engine-btn w-full text-left p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-slate-900 dark:text-white">Instant Studio Cutout</span>
+                    <span class="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">0 MB download</span>
+                  </div>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Instant edge-aware flood-fill for white, solid, or studio backgrounds.</p>
+                </button>
+              </div>
+            </div>
+
+            <div id="bgSmartControls" class="hidden space-y-3">
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="rngBgTolerance" class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Color Tolerance</label>
+                  <span id="lblBgTolerance" class="text-xs font-bold text-brand-600 dark:text-brand-400">32%</span>
+                </div>
+                <input id="rngBgTolerance" type="range" min="5" max="85" value="32" class="w-full" />
+              </div>
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="rngBgFeather" class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Edge Softness</label>
+                  <span id="lblBgFeather" class="text-xs font-bold text-brand-600 dark:text-brand-400">1.5 px</span>
+                </div>
+                <input id="rngBgFeather" type="range" min="0" max="4" step="0.5" value="1.5" class="w-full" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">New Backdrop</label>
+              <div class="grid grid-cols-5 gap-2">
+                <button type="button" data-bg-backdrop="transparent" title="Transparent" aria-label="Transparent backdrop" class="bg-backdrop-btn h-10 rounded-xl border-2 border-brand-500 checkerboard transition"></button>
+                <button type="button" data-bg-backdrop="#ffffff" title="Pure White" aria-label="Pure white backdrop" class="bg-backdrop-btn h-10 rounded-xl border border-slate-300 dark:border-slate-700 bg-white transition"></button>
+                <button type="button" data-bg-backdrop="#121214" title="Matte Charcoal" aria-label="Charcoal backdrop" class="bg-backdrop-btn h-10 rounded-xl border border-slate-300 dark:border-slate-700 bg-[#121214] transition"></button>
+                <button type="button" data-bg-backdrop="#ff6115" title="Brand Orange" aria-label="Brand orange backdrop" class="bg-backdrop-btn h-10 rounded-xl border border-slate-300 dark:border-slate-700 bg-[#ff6115] transition"></button>
+                <label class="h-10 rounded-xl border border-slate-300 dark:border-slate-700 overflow-hidden cursor-pointer flex items-center justify-center bg-slate-100 dark:bg-slate-800" title="Custom color">
+                  <input id="clrBgCustom" type="color" value="#f1f5f9" aria-label="Custom backdrop color" class="w-10 h-10 cursor-pointer border-0 bg-transparent" />
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <label for="selBgFormat" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Output Format</label>
+              <select id="selBgFormat" class="w-full px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100">
+                <option value="image/png">PNG (Lossless Alpha)</option>
+                <option value="image/webp">WebP (Small + Alpha)</option>
+                <option value="image/jpeg">JPEG (Solid Backdrop)</option>
+              </select>
+            </div>
+
+            <button id="btnRunBgRemove" type="button" disabled class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold bg-brand-600 hover:bg-brand-700 disabled:opacity-45 disabled:cursor-not-allowed text-white shadow-sm transition">
+              <i data-lucide="scissors" class="w-4 h-4"></i>
+              <span>Remove Background</span>
+            </button>
+          </div>
+        </aside>
+
+        <section class="order-1 lg:order-2 lg:col-span-8 space-y-4">
+          <div id="bgDropzone" tabindex="0" role="button" aria-label="Upload image for background removal" class="dropzone-ring liquid-glass liquid-glass-sheen rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 p-8 sm:p-10 text-center cursor-pointer hover:border-brand-500 transition">
+            <input id="bgFileInput" type="file" accept="image/*" class="hidden" />
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-brand-50 dark:bg-brand-950/60 flex items-center justify-center mb-3">
+              <i data-lucide="image-plus" class="w-7 h-7 text-brand-600 dark:text-brand-400"></i>
+            </div>
+            <p class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">Drop an image here, click to browse, or paste (Ctrl+V)</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Ideal for Shopify products, portraits, logos &amp; marketing graphics</p>
+          </div>
+
+          <div id="bgProgressBox" class="hidden liquid-glass rounded-2xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span id="bgProgressText" class="font-semibold text-slate-800 dark:text-slate-100">Loading AI segmentation model...</span>
+              <span id="bgProgressPct" class="font-bold text-brand-600 dark:text-brand-400 tabular-nums">0%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+              <div id="bgProgressBar" class="h-full bg-brand-600 rounded-full transition-all duration-150" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div id="bgStageCard" class="hidden liquid-glass liquid-glass-sheen rounded-2xl overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-200/70 dark:border-slate-800/80 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div id="bgFileName" class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">product.png</div>
+                <div id="bgDimsMeta" class="text-[11px] text-slate-500 dark:text-slate-400"></div>
+              </div>
+              <button id="btnBgReset" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 transition">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 inline"></i> New
+              </button>
+            </div>
+
+            <div class="checkerboard relative overflow-auto max-h-[500px] min-h-[260px] flex items-center justify-center p-4">
+              <div id="bgCompareWrap" class="relative inline-block select-none max-w-full">
+                <img id="bgImgAfter" alt="Background removed preview" class="block max-w-full max-h-[440px] w-auto h-auto rounded-lg shadow-md" />
+                <div id="bgBeforeClip" class="hidden absolute inset-0 overflow-hidden rounded-lg pointer-events-none" style="clip-path: inset(0 50% 0 0);">
+                  <img id="bgImgBefore" alt="Original image preview" class="block w-full h-full object-fill" />
+                </div>
+                <div id="bgDividerLine" class="hidden absolute top-0 bottom-0 w-0.5 bg-white shadow-[0_0_8px_rgba(0,0,0,0.65)] pointer-events-none" style="left: 50%;">
+                  <div class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-brand-600 text-white shadow-lg flex items-center justify-center border-2 border-white">
+                    <i data-lucide="move-horizontal" class="w-4 h-4"></i>
+                  </div>
+                </div>
+                <span id="bgTagBefore" class="hidden absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-950/75 text-white backdrop-blur-sm pointer-events-none">Original</span>
+                <span id="bgTagAfter" class="hidden absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-brand-600/90 text-white backdrop-blur-sm pointer-events-none">Cutout</span>
+              </div>
+            </div>
+
+            <div id="bgSplitBar" class="hidden px-4 py-3 border-t border-slate-200/70 dark:border-slate-800/80 flex items-center gap-3">
+              <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">Original</span>
+              <input id="rngBgSplit" type="range" min="0" max="100" value="50" aria-label="Before and after background removal split" class="w-full" />
+              <span class="text-[11px] font-semibold text-brand-600 dark:text-brand-400 shrink-0">Cutout</span>
+            </div>
+
+            <div id="bgResultActions" class="hidden px-4 py-3.5 border-t border-slate-200/70 dark:border-slate-800/80 bg-slate-50/70 dark:bg-slate-900/40 flex flex-wrap items-center justify-between gap-2">
+              <div id="bgResultStats" class="text-xs font-medium text-slate-600 dark:text-slate-300"></div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="btnBgDownload" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                  Download
+                </button>
+                <button id="btnBgCopy" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-brand-400 transition">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                  Copy
+                </button>
+                <button id="btnBgSendConverter" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-brand-400 transition">
+                  <i data-lucide="arrow-right-circle" class="w-3.5 h-3.5 text-brand-600 dark:text-brand-400"></i>
+                  Send to Converter
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div><!-- /#bgStudioView -->
+
+    <!-- ==================== QR CODE STUDIO VIEW ==================== -->
+    <div id="qrStudioView" role="tabpanel" aria-labelledby="studioTabQr" class="hidden space-y-4">
+      <section class="liquid-glass liquid-glass-sheen rounded-xl px-3.5 py-2.5 sm:px-4 sm:py-3 flex items-center justify-between gap-3">
+        <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-1.5 truncate">
+          <i data-lucide="qr-code" class="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0"></i>
+          <span>QR Code Studio</span>
+          <span class="hidden sm:inline text-xs font-normal text-slate-500 dark:text-slate-400">&mdash; Vector SVG &amp; PNG with optional center logo</span>
+        </h2>
+      </section>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <aside class="order-2 lg:order-1 lg:col-span-6 space-y-4">
+          <div class="liquid-glass liquid-glass-sheen rounded-2xl p-5 space-y-5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">Content Type</label>
+              <div role="group" aria-label="QR content type" class="grid grid-cols-5 gap-1.5">
+                <button type="button" data-qr-type="url" class="qr-type-btn py-2 rounded-xl text-xs font-bold bg-brand-600 text-white transition">URL</button>
+                <button type="button" data-qr-type="text" class="qr-type-btn py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition">Text</button>
+                <button type="button" data-qr-type="email" class="qr-type-btn py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition">Email</button>
+                <button type="button" data-qr-type="wifi" class="qr-type-btn py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition">Wi-Fi</button>
+                <button type="button" data-qr-type="phone" class="qr-type-btn py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition">Phone</button>
+              </div>
+            </div>
+
+            <div id="qrFieldUrl" class="space-y-1.5">
+              <label for="txtQrUrl" class="block text-xs font-semibold text-slate-700 dark:text-slate-200">Website URL</label>
+              <input id="txtQrUrl" type="url" value="https://inphaseaudio.co.uk" placeholder="https://example.com" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white" />
+            </div>
+            <div id="qrFieldText" class="hidden space-y-1.5">
+              <label for="txtQrText" class="block text-xs font-semibold text-slate-700 dark:text-slate-200">Plain Text</label>
+              <textarea id="txtQrText" rows="3" placeholder="Enter any text, serial number, or note..." class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"></textarea>
+            </div>
+            <div id="qrFieldEmail" class="hidden space-y-2.5">
+              <input id="txtQrEmailTo" type="email" placeholder="name@company.com" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white" />
+              <input id="txtQrEmailSub" type="text" placeholder="Subject (optional)" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white" />
+            </div>
+            <div id="qrFieldWifi" class="hidden space-y-2.5">
+              <input id="txtQrWifiSsid" type="text" placeholder="Wi-Fi Network Name (SSID)" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white" />
+              <div class="grid grid-cols-2 gap-2">
+                <input id="txtQrWifiPass" type="text" placeholder="Password" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white" />
+                <select id="selQrWifiEnc" class="w-full px-3 py-2.5 rounded-xl text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white">
+                  <option value="WPA">WPA / WPA2</option>
+                  <option value="WEP">WEP</option>
+                  <option value="nopass">Open (No Pass)</option>
+                </select>
+              </div>
+            </div>
+            <div id="qrFieldPhone" class="hidden space-y-1.5">
+              <label for="txtQrPhone" class="block text-xs font-semibold text-slate-700 dark:text-slate-200">Phone Number</label>
+              <input id="txtQrPhone" type="tel" placeholder="+44 115 900 0000" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <div>
+                <label for="clrQrFg" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">QR Color</label>
+                <div class="flex items-center gap-2">
+                  <input id="clrQrFg" type="color" value="#121214" class="w-10 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent cursor-pointer" />
+                  <button type="button" data-qr-preset="#121214,#ffffff" class="qr-preset-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">Classic</button>
+                  <button type="button" data-qr-preset="#ff6115,#ffffff" class="qr-preset-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300">Brand</button>
+                </div>
+              </div>
+              <div>
+                <label for="clrQrBg" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Background</label>
+                <div class="flex items-center gap-2">
+                  <input id="clrQrBg" type="color" value="#ffffff" class="w-10 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent cursor-pointer" />
+                  <span class="text-[11px] text-slate-500 dark:text-slate-400">Keep high contrast</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="selQrSize" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">PNG Export Size</label>
+                <select id="selQrSize" class="w-full px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100">
+                  <option value="512">512 &times; 512 px (Web)</option>
+                  <option value="1024" selected>1024 &times; 1024 px (Print)</option>
+                  <option value="2048">2048 &times; 2048 px (Ultra HD)</option>
+                </select>
+              </div>
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="rngQrMargin" class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Quiet Zone</label>
+                  <span id="lblQrMargin" class="text-xs font-bold text-brand-600 dark:text-brand-400">4</span>
+                </div>
+                <input id="rngQrMargin" type="range" min="1" max="8" value="4" class="w-full mt-1.5" />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+                <input id="chkQrBrandLogo" type="checkbox" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500" />
+                Embed In Phase Center Badge
+              </label>
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer transition">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                Custom Logo
+                <input id="qrLogoInput" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
+          </div>
+        </aside>
+
+        <section class="order-1 lg:order-2 lg:col-span-6 space-y-4">
+          <div class="liquid-glass liquid-glass-sheen rounded-2xl p-6 flex flex-col items-center justify-center gap-5">
+            <div class="p-4 rounded-2xl bg-white shadow-sm border border-slate-200/80">
+              <canvas id="qrPreviewCanvas" width="320" height="320" class="w-60 h-60 sm:w-72 sm:h-72 rounded-lg"></canvas>
+            </div>
+            <p id="qrPayloadPreview" class="text-[11px] text-slate-500 dark:text-slate-400 text-center max-w-full truncate px-2"></p>
+            <div class="flex flex-wrap items-center justify-center gap-2 w-full">
+              <button id="btnQrDownloadPng" type="button" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                Download PNG
+              </button>
+              <button id="btnQrDownloadSvg" type="button" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-white text-white dark:text-slate-900 shadow-sm transition">
+                <i data-lucide="file-code" class="w-3.5 h-3.5"></i>
+                Download SVG
+              </button>
+              <button id="btnQrCopyPng" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-brand-400 transition">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                Copy
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div><!-- /#qrStudioView -->
   </main>
 
-  <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 pb-8 pt-2 flex justify-center">
+  <!-- Apple HIG Floating Liquid Glass Mobile Bottom Tab Bar -->
+  <nav id="mobileBottomTabBar" aria-label="Mobile workspace navigation" class="sm:hidden fixed bottom-0 inset-x-0 z-40 px-2.5 pt-1.5" style="padding-bottom: max(0.5rem, env(safe-area-inset-bottom));">
+    <div role="tablist" aria-label="Workspace mode mobile" class="liquid-glass-strong rounded-2xl grid grid-cols-5 gap-0.5 p-1 shadow-xl">
+      <button id="mobTabImage" role="tab" aria-selected="true" aria-controls="imageStudioView" type="button" class="mob-tab-btn lg-active-pill flex flex-col items-center justify-center gap-0.5 py-1.5 min-h-[44px] rounded-xl text-[10px] font-semibold text-brand-600 dark:text-brand-400 transition">
+        <i data-lucide="image" class="w-4 h-4"></i>
+        <span>Images</span>
+      </button>
+      <button id="mobTabPdf" role="tab" aria-selected="false" aria-controls="pdfStudioView" type="button" class="mob-tab-btn flex flex-col items-center justify-center gap-0.5 py-1.5 min-h-[44px] rounded-xl text-[10px] font-medium text-slate-600 dark:text-slate-300 transition">
+        <i data-lucide="file-text" class="w-4 h-4"></i>
+        <span>PDF</span>
+      </button>
+      <button id="mobTabUpscale" role="tab" aria-selected="false" aria-controls="upscaleStudioView" type="button" class="mob-tab-btn flex flex-col items-center justify-center gap-0.5 py-1.5 min-h-[44px] rounded-xl text-[10px] font-medium text-slate-600 dark:text-slate-300 transition">
+        <i data-lucide="sparkles" class="w-4 h-4"></i>
+        <span>Upscale</span>
+      </button>
+      <button id="mobTabBg" role="tab" aria-selected="false" aria-controls="bgStudioView" type="button" class="mob-tab-btn flex flex-col items-center justify-center gap-0.5 py-1.5 min-h-[44px] rounded-xl text-[10px] font-medium text-slate-600 dark:text-slate-300 transition">
+        <i data-lucide="scissors" class="w-4 h-4"></i>
+        <span>BG Cut</span>
+      </button>
+      <button id="mobTabQr" role="tab" aria-selected="false" aria-controls="qrStudioView" type="button" class="mob-tab-btn flex flex-col items-center justify-center gap-0.5 py-1.5 min-h-[44px] rounded-xl text-[10px] font-medium text-slate-600 dark:text-slate-300 transition">
+        <i data-lucide="qr-code" class="w-4 h-4"></i>
+        <span>QR</span>
+      </button>
+    </div>
+  </nav>
+
+  <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 pb-24 sm:pb-8 pt-2 flex justify-center">
     <a href="mailto:nilesh.keni@ipiltd.net?subject=Office%20Tool%20Kit%20-%20Feature%20Request%20%2F%20Issue" class="liquid-glass liquid-glass-sheen inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 transition">
       <i data-lucide="mail" class="w-3.5 h-3.5 text-brand-600 dark:text-brand-400 shrink-0"></i>
       <span>Add any new features or if find any issues — <strong class="font-semibold">nilesh.keni@ipiltd.net</strong></span>
@@ -1318,6 +1938,94 @@
   <!-- Toast Container -->
   <div id="toastContainer" role="status" aria-live="polite" aria-atomic="true" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
+  <!-- Apple Per-App Accessibility Popover -->
+  <div id="a11yPopover" role="dialog" aria-label="Accessibility and display preferences" class="hidden fixed top-16 right-4 z-50 w-72 liquid-glass-strong rounded-2xl p-4 shadow-2xl space-y-3">
+    <div class="flex items-center justify-between">
+      <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">Display &amp; Accessibility</h3>
+      <button id="btnCloseA11y" type="button" aria-label="Close accessibility menu" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white transition">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+    <div class="space-y-2.5">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <div class="text-xs font-semibold text-slate-900 dark:text-white">Larger Text</div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">Dynamic Type 115% scale</div>
+        </div>
+        <button id="swA11yLargeText" type="button" role="switch" aria-checked="false" aria-label="Toggle larger text" class="w-11 h-6 rounded-full bg-slate-300 dark:bg-slate-700 relative transition p-0.5 shrink-0">
+          <span class="block w-5 h-5 rounded-full bg-white shadow transition-transform"></span>
+        </button>
+      </div>
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <div class="text-xs font-semibold text-slate-900 dark:text-white">High Contrast</div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">Solid surfaces &amp; crisp borders</div>
+        </div>
+        <button id="swA11yContrast" type="button" role="switch" aria-checked="false" aria-label="Toggle high contrast" class="w-11 h-6 rounded-full bg-slate-300 dark:bg-slate-700 relative transition p-0.5 shrink-0">
+          <span class="block w-5 h-5 rounded-full bg-white shadow transition-transform"></span>
+        </button>
+      </div>
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <div class="text-xs font-semibold text-slate-900 dark:text-white">Reduce Motion</div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">Disable animations &amp; sheen</div>
+        </div>
+        <button id="swA11yMotion" type="button" role="switch" aria-checked="false" aria-label="Toggle reduce motion" class="w-11 h-6 rounded-full bg-slate-300 dark:bg-slate-700 relative transition p-0.5 shrink-0">
+          <span class="block w-5 h-5 rounded-full bg-white shadow transition-transform"></span>
+        </button>
+      </div>
+    </div>
+    <div class="pt-2 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between">
+      <button id="btnOpenShortcutsFromA11y" type="button" class="text-[11px] font-semibold text-brand-600 dark:text-brand-400 hover:underline">Keyboard Shortcuts (?)</button>
+      <button id="btnResetA11y" type="button" class="text-[11px] font-medium text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">Reset</button>
+    </div>
+  </div>
+
+  <!-- Session Recent Exports Popover -->
+  <div id="recentPopover" role="dialog" aria-label="Recent exports" class="hidden fixed top-16 right-4 z-50 w-80 max-w-[calc(100vw-2rem)] liquid-glass-strong rounded-2xl p-4 shadow-2xl space-y-3">
+    <div class="flex items-center justify-between">
+      <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">Recent Exports (Session)</h3>
+      <button id="btnCloseRecent" type="button" aria-label="Close recent exports" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white transition">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+    <div id="recentExportsList" class="space-y-2 max-h-72 overflow-y-auto"></div>
+  </div>
+
+  <!-- Keyboard Shortcuts Modal (?) -->
+  <div id="shortcutsModal" role="dialog" aria-modal="true" aria-labelledby="shortcutsTitle" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="liquid-glass-strong rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 id="shortcutsTitle" class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <i data-lucide="keyboard" class="w-4 h-4 text-brand-600 dark:text-brand-400"></i>
+          Keyboard Shortcuts
+        </h3>
+        <button id="btnCloseShortcuts" type="button" aria-label="Close keyboard shortcuts" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="space-y-2 text-xs">
+        <div class="flex items-center justify-between py-1.5 border-b border-slate-200/60 dark:border-slate-800"><span class="text-slate-600 dark:text-slate-300">Quick Jump Command Palette</span><kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono font-semibold">⌘ / Ctrl + K</kbd></div>
+        <div class="flex items-center justify-between py-1.5 border-b border-slate-200/60 dark:border-slate-800"><span class="text-slate-600 dark:text-slate-300">Switch Workspaces (1–5)</span><kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono font-semibold">1 – 5</kbd></div>
+        <div class="flex items-center justify-between py-1.5 border-b border-slate-200/60 dark:border-slate-800"><span class="text-slate-600 dark:text-slate-300">Navigate Focused Tabs</span><kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono font-semibold">← / →</kbd></div>
+        <div class="flex items-center justify-between py-1.5 border-b border-slate-200/60 dark:border-slate-800"><span class="text-slate-600 dark:text-slate-300">Paste Image into Active Tool</span><kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono font-semibold">⌘ / Ctrl + V</kbd></div>
+        <div class="flex items-center justify-between py-1.5 border-b border-slate-200/60 dark:border-slate-800"><span class="text-slate-600 dark:text-slate-300">Show / Hide This Guide</span><kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono font-semibold">?</kbd></div>
+        <div class="flex items-center justify-between py-1.5"><span class="text-slate-600 dark:text-slate-300">Close Active Dialog</span><kbd class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono font-semibold">Esc</kbd></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Global Smart Drag-and-Drop Overlay -->
+  <div id="globalDropOverlay" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-6 pointer-events-none">
+    <div class="liquid-glass-strong rounded-3xl px-8 py-7 text-center border-2 border-dashed border-brand-500 shadow-2xl max-w-sm">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-brand-600 text-white flex items-center justify-center mb-3">
+        <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+      </div>
+      <div class="text-base font-bold text-slate-900 dark:text-white">Drop anywhere to open</div>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">PDFs route to PDF Tools &bull; Images route to the active image tool</p>
+    </div>
+  </div>
+
   <script>
     (function () {
       'use strict';
@@ -1351,11 +2059,32 @@
         prefix: '',
         suffix: '',
         slugify: false,
-        autoConvert: true
+        autoConvert: true,
+        cropRatio: 'none',
+        cropAnchor: 'center'
       };
 
+      const SAVED_IMG_SETTINGS_KEY = 'webp_studio_img_settings_v1';
+      function loadSavedImgSettings() {
+        try {
+          const raw = localStorage.getItem(SAVED_IMG_SETTINGS_KEY);
+          if (!raw) return {};
+          const parsed = JSON.parse(raw);
+          return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch (_) { return {}; }
+      }
+      function persistImgSettings() {
+        try {
+          const s = state.settings;
+          localStorage.setItem(SAVED_IMG_SETTINGS_KEY, JSON.stringify({
+            format: s.format, quality: s.quality, autoConvert: s.autoConvert,
+            cropRatio: s.cropRatio, cropAnchor: s.cropAnchor
+          }));
+        } catch (_) {}
+      }
+
       const state = {
-        settings: { ...DEFAULT_SETTINGS },
+        settings: { ...DEFAULT_SETTINGS, ...loadSavedImgSettings() },
         items: [], // { id, file, name, origSize, origType, origUrl, origWidth, origHeight, status, outBlob, outUrl, outSize, outWidth, outHeight, outName, actualMime, error }
         nextId: 1,
         supportsWebp: true,
@@ -1531,10 +2260,64 @@
         return { outW: Math.max(1, outW), outH: Math.max(1, outH) };
       }
 
+      function computeCropRect(w, h, ratioStr, anchor) {
+        if (!ratioStr || ratioStr === 'none') return { sx: 0, sy: 0, sw: w, sh: h };
+        const parts = ratioStr.split(':').map(Number);
+        if (parts.length !== 2 || !parts[0] || !parts[1]) return { sx: 0, sy: 0, sw: w, sh: h };
+        const targetRatio = parts[0] / parts[1];
+        const curRatio = w / h;
+        let sw = w, sh = h;
+        if (curRatio > targetRatio) {
+          sw = Math.max(1, Math.round(h * targetRatio));
+        } else {
+          sh = Math.max(1, Math.round(w / targetRatio));
+        }
+        let sx = Math.round((w - sw) / 2);
+        let sy = Math.round((h - sh) / 2);
+        if (anchor === 'top') sy = 0;
+        else if (anchor === 'bottom') sy = h - sh;
+        else if (anchor === 'left') sx = 0;
+        else if (anchor === 'right') sx = w - sw;
+        return { sx, sy, sw, sh };
+      }
+
       function renderToCanvas(img, s, extraScale = 1) {
         const srcW = img.naturalWidth || img.width;
         const srcH = img.naturalHeight || img.height;
-        const dims = computeTargetDimensions(srcW, srcH, s);
+
+        const rotated = s.rotate === 90 || s.rotate === 270;
+        const rawMidW = rotated ? srcH : srcW;
+        const rawMidH = rotated ? srcW : srcH;
+        const rawMidCanvas = document.createElement('canvas');
+        rawMidCanvas.width = rawMidW;
+        rawMidCanvas.height = rawMidH;
+        const rmctx = rawMidCanvas.getContext('2d');
+
+        const filterParts = [];
+        if (s.brightness !== 100) filterParts.push(`brightness(${s.brightness}%)`);
+        if (s.contrast !== 100) filterParts.push(`contrast(${s.contrast}%)`);
+        if (s.saturation !== 100) filterParts.push(`saturate(${s.saturation}%)`);
+        if (s.grayscale) filterParts.push('grayscale(100%)');
+        if (filterParts.length > 0 && 'filter' in rmctx) {
+          rmctx.filter = filterParts.join(' ');
+        }
+
+        rmctx.save();
+        rmctx.translate(rawMidW / 2, rawMidH / 2);
+        if (s.rotate) rmctx.rotate((s.rotate * Math.PI) / 180);
+        rmctx.scale(s.flipH ? -1 : 1, s.flipV ? -1 : 1);
+        rmctx.drawImage(img, -srcW / 2, -srcH / 2, srcW, srcH);
+        rmctx.restore();
+
+        const crop = computeCropRect(rawMidW, rawMidH, s.cropRatio, s.cropAnchor);
+        const midW = crop.sw;
+        const midH = crop.sh;
+        const midCanvas = document.createElement('canvas');
+        midCanvas.width = midW;
+        midCanvas.height = midH;
+        midCanvas.getContext('2d').drawImage(rawMidCanvas, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, midW, midH);
+
+        const dims = computeTargetDimensions(midW, midH, { ...s, rotate: 0 });
         const outW = Math.max(1, Math.round(dims.outW * extraScale));
         const outH = Math.max(1, Math.round(dims.outH * extraScale));
 
@@ -1551,32 +2334,6 @@
           ctx.fillStyle = s.bgColor || '#ffffff';
           ctx.fillRect(0, 0, outW, outH);
         }
-
-        // First draw transformed source onto an intermediate canvas so rotate/flip/crop work cleanly
-        const rotated = s.rotate === 90 || s.rotate === 270;
-        const midW = rotated ? srcH : srcW;
-        const midH = rotated ? srcW : srcH;
-        const midCanvas = document.createElement('canvas');
-        midCanvas.width = midW;
-        midCanvas.height = midH;
-        const mctx = midCanvas.getContext('2d');
-
-        // CSS-style filters
-        const filterParts = [];
-        if (s.brightness !== 100) filterParts.push(`brightness(${s.brightness}%)`);
-        if (s.contrast !== 100) filterParts.push(`contrast(${s.contrast}%)`);
-        if (s.saturation !== 100) filterParts.push(`saturate(${s.saturation}%)`);
-        if (s.grayscale) filterParts.push('grayscale(100%)');
-        if (filterParts.length > 0 && 'filter' in mctx) {
-          mctx.filter = filterParts.join(' ');
-        }
-
-        mctx.save();
-        mctx.translate(midW / 2, midH / 2);
-        if (s.rotate) mctx.rotate((s.rotate * Math.PI) / 180);
-        mctx.scale(s.flipH ? -1 : 1, s.flipV ? -1 : 1);
-        mctx.drawImage(img, -srcW / 2, -srcH / 2, srcW, srcH);
-        mctx.restore();
 
         // Draw midCanvas onto output canvas using fit mode
         if (s.resizeMode === 'exact' && s.fitMode === 'cover') {
@@ -1730,6 +2487,7 @@
       }
 
       function scheduleAutoConvert() {
+        persistImgSettings();
         updateFilenamePreview();
         if (!state.settings.autoConvert || state.items.length === 0) return;
         clearTimeout(state.reconvertTimer);
@@ -1965,9 +2723,12 @@
                 : '';
 
           const thumbSrc = item.outUrl || item.origUrl;
+          const mpVal = item.outWidth && item.outHeight
+            ? ((item.outWidth * item.outHeight) / 1e6).toFixed(1)
+            : (item.origWidth && item.origHeight ? ((item.origWidth * item.origHeight) / 1e6).toFixed(1) : null);
           const dimsText = item.status === 'done'
-            ? `${item.origWidth}×${item.origHeight} → ${item.outWidth}×${item.outHeight}`
-            : (item.origWidth ? `${item.origWidth}×${item.origHeight}` : 'Reading...');
+            ? `${item.origWidth}×${item.origHeight} → ${item.outWidth}×${item.outHeight}${mpVal ? ` (${mpVal} MP • EXIF stripped)` : ''}`
+            : (item.origWidth ? `${item.origWidth}×${item.origHeight}${mpVal ? ` (${mpVal} MP)` : ''}` : 'Reading...');
 
           card.innerHTML = `
             <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl checkerboard border border-slate-200 dark:border-slate-700 overflow-hidden shrink-0 flex items-center justify-center">
@@ -1994,6 +2755,10 @@
               <button type="button" data-action="share" data-id="${item.id}" ${item.status !== 'done' ? 'disabled' : ''} title="Share image" aria-label="Share image" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 disabled:opacity-40 transition">
                 <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
               </button>
+              <button type="button" data-action="upscale" data-id="${item.id}" title="Send to AI Upscaler" aria-label="Upscale image" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-brand-50 hover:bg-brand-100 dark:bg-brand-950/60 dark:hover:bg-brand-900/60 text-brand-700 dark:text-brand-300 transition">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                <span class="hidden md:inline">Upscale</span>
+              </button>
               <button type="button" data-action="compare" data-id="${item.id}" ${item.status !== 'done' ? 'disabled' : ''} title="Compare Before/After" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 disabled:opacity-40 transition">
                 <i data-lucide="split-square-horizontal" class="w-3.5 h-3.5"></i>
                 <span class="hidden sm:inline">Compare</span>
@@ -2017,6 +2782,7 @@
 
       // ---------- Downloads ----------
       function triggerBlobDownload(blob, filename) {
+        if (window.__webpStudioRecordExport) window.__webpStudioRecordExport(blob, filename, 'Image Converter');
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -2203,6 +2969,16 @@
         $('valSaturation').textContent = `${s.saturation}%`;
         $('chkGrayscale').checked = s.grayscale;
 
+        const cropVal = s.cropRatio || 'none';
+        $('lblCropRatio').textContent = cropVal === 'none' ? 'Original' : cropVal;
+        $('cropAnchorRow').classList.toggle('hidden', cropVal === 'none');
+        $('selCropAnchor').value = s.cropAnchor || 'center';
+        document.querySelectorAll('.crop-ratio-btn').forEach((b) => {
+          const active = b.dataset.cropRatio === cropVal;
+          b.className = active
+            ? 'crop-ratio-btn py-1.5 rounded-lg text-[11px] font-semibold bg-brand-600 text-white transition'
+            : 'crop-ratio-btn py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition';
+        });
         $('chkWatermark').checked = s.watermarkEnabled;
         $('watermarkControls').classList.toggle('hidden', !s.watermarkEnabled);
         $('txtWatermark').value = s.watermarkText;
@@ -2431,6 +3207,17 @@
         });
 
         // Watermark
+        document.querySelectorAll('.crop-ratio-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.settings.cropRatio = btn.dataset.cropRatio;
+            syncAllControlsFromState();
+            scheduleAutoConvert();
+          });
+        });
+        $('selCropAnchor').addEventListener('change', (e) => {
+          state.settings.cropAnchor = e.target.value;
+          scheduleAutoConvert();
+        });
         $('chkWatermark').addEventListener('change', (e) => {
           state.settings.watermarkEnabled = e.target.checked;
           $('watermarkControls').classList.toggle('hidden', !e.target.checked);
@@ -2561,6 +3348,9 @@
                 showToast('Native share unavailable here — downloaded file instead.', 'info');
               }
             })();
+          } else if (action === 'upscale') {
+            const srcFile = item.outBlob ? new File([item.outBlob], item.outName || item.name, { type: item.outBlob.type }) : item.file;
+            if (window.__webpStudioOpenUpscale) window.__webpStudioOpenUpscale(srcFile);
           } else if (action === 'compare') {
             openCompareModal(id);
           } else if (action === 'download' && item.outBlob) {
@@ -2742,6 +3532,7 @@
       // ---------- Init ----------
       initTheme();
       detectEncodingSupport();
+      window.__webpStudioAddFiles = addFiles;
       syncAllControlsFromState();
       bindEvents();
       if (window.lucide) {
@@ -2854,6 +3645,7 @@
       }
 
       function downloadBlob(blob, filename) {
+        if (window.__webpStudioRecordExport) window.__webpStudioRecordExport(blob, filename, 'Toolkit');
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -3033,19 +3825,41 @@
         pdfState.resultBlob = null;
       }
 
-      // ---------- Studio Mode Switcher ----------
-      function setStudioMode(mode) {
-        const isImg = mode === 'image';
-        $('imageStudioView').classList.toggle('hidden', !isImg);
-        $('pdfStudioView').classList.toggle('hidden', isImg);
+      // ---------- Studio Mode Switcher (5 Tabs: Desktop Pill + Mobile Apple Bottom Bar) ----------
+      const STUDIO_MODES = [
+        { id: 'image', view: 'imageStudioView', tab: 'studioTabImage', mob: 'mobTabImage', label: 'Image Converter' },
+        { id: 'pdf', view: 'pdfStudioView', tab: 'studioTabPdf', mob: 'mobTabPdf', label: 'PDF Tools' },
+        { id: 'upscale', view: 'upscaleStudioView', tab: 'studioTabUpscale', mob: 'mobTabUpscale', label: 'AI Upscaler' },
+        { id: 'bg', view: 'bgStudioView', tab: 'studioTabBg', mob: 'mobTabBg', label: 'AI Background Remover' },
+        { id: 'qr', view: 'qrStudioView', tab: 'studioTabQr', mob: 'mobTabQr', label: 'QR Code Studio' }
+      ];
 
-        const activeCls = 'studio-mode-btn lg-active-pill flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition';
-        const idleCls = 'studio-mode-btn flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition';
+      function announceSR(msg) {
+        const el = $('srLiveRegion');
+        if (el) el.textContent = msg;
+      }
 
-        $('studioTabImage').className = isImg ? activeCls : idleCls;
-        $('studioTabPdf').className = !isImg ? activeCls : idleCls;
-        $('studioTabImage').setAttribute('aria-selected', isImg ? 'true' : 'false');
-        $('studioTabPdf').setAttribute('aria-selected', !isImg ? 'true' : 'false');
+      function setStudioMode(mode, skipSave) {
+        const valid = STUDIO_MODES.some((m) => m.id === mode) ? mode : 'image';
+        const activeCls = 'studio-mode-btn lg-active-pill shrink-0 inline-flex items-center justify-center gap-2 px-3.5 lg:px-4 py-2 rounded-full text-xs lg:text-sm font-semibold whitespace-nowrap transition';
+        const idleCls = 'studio-mode-btn shrink-0 inline-flex items-center justify-center gap-2 px-3.5 lg:px-4 py-2 rounded-full text-xs lg:text-sm font-semibold whitespace-nowrap text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition';
+        const mobActive = 'mob-tab-btn lg-active-pill flex flex-col items-center justify-center gap-0.5 py-1.5 min-h-[44px] rounded-xl text-[10px] font-semibold text-brand-600 dark:text-brand-400 transition';
+        const mobIdle = 'mob-tab-btn flex flex-col items-center justify-center gap-0.5 py-1.5 min-h-[44px] rounded-xl text-[10px] font-medium text-slate-600 dark:text-slate-300 transition';
+
+        STUDIO_MODES.forEach((m) => {
+          const active = m.id === valid;
+          $(m.view).classList.toggle('hidden', !active);
+          $(m.tab).className = active ? activeCls : idleCls;
+          $(m.tab).setAttribute('aria-selected', active ? 'true' : 'false');
+          $(m.mob).className = active ? mobActive : mobIdle;
+          $(m.mob).setAttribute('aria-selected', active ? 'true' : 'false');
+          if (active) announceSR(`Switched to ${m.label}`);
+        });
+
+        if (!skipSave) {
+          try { localStorage.setItem('webp_studio_last_tab_v1', valid); } catch (_) {}
+        }
+        if (valid === 'qr' && typeof renderQrCode === 'function') renderQrCode();
         if (window.lucide) lucide.createIcons();
       }
 
@@ -4699,8 +5513,18 @@
       }
 
       // ---------- Bind PDF Hub Events ----------
-      $('studioTabImage').addEventListener('click', () => setStudioMode('image'));
-      $('studioTabPdf').addEventListener('click', () => setStudioMode('pdf'));
+      STUDIO_MODES.forEach((m, idx) => {
+        $(m.tab).addEventListener('click', () => setStudioMode(m.id));
+        $(m.mob).addEventListener('click', () => { setStudioMode(m.id); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+        $(m.tab).addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            e.preventDefault();
+            const next = STUDIO_MODES[(idx + (e.key === 'ArrowRight' ? 1 : -1) + STUDIO_MODES.length) % STUDIO_MODES.length];
+            setStudioMode(next.id);
+            $(next.tab).focus();
+          }
+        });
+      });
 
       $('pdfToolSearch').addEventListener('input', (e) => {
         pdfState.search = e.target.value;
@@ -4792,6 +5616,12 @@
         const query = (q || '').trim().toLowerCase();
         const base = [
           { label: 'Image ↔ WebP Converter', sub: 'Switch to Image Converter workspace', icon: 'image', run: () => setStudioMode('image') },
+          { label: 'AI Image Upscaler (ESRGAN 2× / 4×)', sub: 'Enlarge and sharpen low-res images in browser', icon: 'sparkles', run: () => setStudioMode('upscale') },
+          { label: 'AI Background Remover', sub: 'Cut out subjects with transparent or studio backdrops', icon: 'scissors', run: () => setStudioMode('bg') },
+          { label: 'QR Code Studio (SVG / PNG)', sub: 'Generate branded QR codes for URLs, Wi-Fi, email & phone', icon: 'qr-code', run: () => setStudioMode('qr') },
+          { label: 'Try Low-Res Sample in AI Upscaler', sub: 'Load a test image to preview 2× / 4× upscaling', icon: 'wand-2', run: () => { setStudioMode('upscale'); $('btnUpscaleTrySample').click(); } },
+          { label: 'Try Sample Product in BG Remover', sub: 'Test instant background removal on a sample product', icon: 'wand-2', run: () => { setStudioMode('bg'); $('btnBgTrySample').click(); } },
+          { label: 'Install WebP Studio App (PWA)', sub: 'Pin to desktop or home screen for 1-click access', icon: 'download', run: () => $('btnInstallApp').click() },
           { label: 'All PDF Tools (22)', sub: 'Open the searchable PDF hub', icon: 'file-text', run: () => { setStudioMode('pdf'); $('btnPdfBackToHub').click(); } },
           { label: 'Toggle Charcoal Dark Mode', sub: 'Switch light / charcoal dark appearance', icon: 'moon', run: () => $('btnThemeToggle').click() },
           { label: 'Load Sample Images', sub: 'Generate 3 test images in Image Converter', icon: 'sparkles', run: () => { setStudioMode('image'); $('btnLoadSamples').click(); } },
@@ -4870,6 +5700,1400 @@
         link.href = mUrl;
         document.head.appendChild(link);
       } catch (_) {}
+
+      // ==================== AI IMAGE UPSCALER (ESRGAN + INSTANT CRISP) ====================
+      const upscaleState = {
+        engine: 'ai-slim',
+        scale: 2,
+        sharpness: 25,
+        format: 'image/png',
+        quality: 92,
+        file: null,
+        srcUrl: null,
+        srcImg: null,
+        srcW: 0,
+        srcH: 0,
+        outBlob: null,
+        outUrl: null,
+        outW: 0,
+        outH: 0,
+        running: false,
+        abortCtrl: null,
+        zoom: 'fit',
+        upscalerCache: {}
+      };
+
+      const UPSCALER_CDN = {
+        tf: 'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js',
+        upscaler: 'https://cdn.jsdelivr.net/npm/upscaler@1.0.0/dist/browser/umd/upscaler.min.js',
+        models: {
+          'ai-slim-2': { url: 'https://cdn.jsdelivr.net/npm/@upscalerjs/esrgan-slim@1.0.0/dist/umd/models/esrgan-slim/src/x2/index.min.js', global: 'ESRGANSlim2x', label: 'ESRGAN Slim 2×' },
+          'ai-slim-3': { url: 'https://cdn.jsdelivr.net/npm/@upscalerjs/esrgan-slim@1.0.0/dist/umd/models/esrgan-slim/src/x3/index.min.js', global: 'ESRGANSlim3x', label: 'ESRGAN Slim 3×' },
+          'ai-slim-4': { url: 'https://cdn.jsdelivr.net/npm/@upscalerjs/esrgan-slim@1.0.0/dist/umd/models/esrgan-slim/src/x4/index.min.js', global: 'ESRGANSlim4x', label: 'ESRGAN Slim 4×' },
+          'ai-medium-2': { url: 'https://cdn.jsdelivr.net/npm/@upscalerjs/esrgan-medium@1.0.0/dist/umd/models/esrgan-medium/src/x2/index.min.js', global: 'ESRGANMedium2x', label: 'ESRGAN Medium 2×' },
+          'ai-medium-4': { url: 'https://cdn.jsdelivr.net/npm/@upscalerjs/esrgan-medium@1.0.0/dist/umd/models/esrgan-medium/src/x4/index.min.js', global: 'ESRGANMedium4x', label: 'ESRGAN Medium 4×' }
+        }
+      };
+
+      function updateUpscaleHints() {
+        const s = upscaleState.scale;
+        const hintEl = $('upscaleScaleHint');
+        const btnLabel = $('btnRunUpscaleLabel');
+        btnLabel.textContent = `Upscale ${s}×`;
+        if (upscaleState.srcW && upscaleState.srcH) {
+          const targetW = upscaleState.srcW * s;
+          const targetH = upscaleState.srcH * s;
+          hintEl.textContent = `Target output: ${targetW.toLocaleString()} × ${targetH.toLocaleString()} px (${s}×)`;
+          $('upscaleDimsMeta').textContent = upscaleState.outBlob
+            ? `Original: ${upscaleState.srcW}×${upscaleState.srcH} (${formatBytes(upscaleState.file.size)}) → Upscaled: ${upscaleState.outW}×${upscaleState.outH} (${formatBytes(upscaleState.outBlob.size)})`
+            : `Original: ${upscaleState.srcW}×${upscaleState.srcH} px (${formatBytes(upscaleState.file.size)}) → Ready for ${s}× upscale`;
+        } else {
+          hintEl.textContent = 'Output size updates automatically once you load an image.';
+        }
+      }
+
+      function setUpscaleEngine(engine) {
+        upscaleState.engine = engine;
+        if (engine === 'ai-medium' && upscaleState.scale === 3) {
+          setUpscaleScale(2);
+        }
+        document.querySelectorAll('.upscale-engine-btn').forEach((btn) => {
+          const active = btn.dataset.upscaleEngine === engine;
+          btn.className = active
+            ? 'upscale-engine-btn w-full text-left p-3 rounded-xl border-2 border-brand-500 bg-brand-50/70 dark:bg-brand-950/40 transition'
+            : 'upscale-engine-btn w-full text-left p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition';
+        });
+        const scale3Btn = document.querySelector('.upscale-scale-btn[data-upscale-scale="3"]');
+        if (scale3Btn) {
+          scale3Btn.disabled = engine === 'ai-medium';
+          scale3Btn.classList.toggle('opacity-40', engine === 'ai-medium');
+          scale3Btn.classList.toggle('cursor-not-allowed', engine === 'ai-medium');
+        }
+        $('upscaleEngineBadge').textContent = engine === 'crisp' ? 'Instant Local' : 'ESRGAN AI';
+        updateUpscaleHints();
+      }
+
+      function setUpscaleScale(scale) {
+        upscaleState.scale = scale;
+        document.querySelectorAll('.upscale-scale-btn').forEach((btn) => {
+          const active = parseInt(btn.dataset.upscaleScale, 10) === scale;
+          btn.className = active
+            ? 'upscale-scale-btn py-2.5 rounded-xl text-xs font-bold border-2 border-brand-500 bg-brand-50/70 dark:bg-brand-950/40 text-brand-700 dark:text-brand-300 transition'
+            : 'upscale-scale-btn py-2.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700 transition';
+        });
+        updateUpscaleHints();
+      }
+
+      function applyUpscaleSplit(pct) {
+        const clamped = Math.max(0, Math.min(100, Number(pct)));
+        $('upscaleBeforeClip').style.clipPath = `inset(0 ${100 - clamped}% 0 0)`;
+        $('upscaleDividerLine').style.left = `${clamped}%`;
+      }
+
+      function applyUpscaleZoom(mode) {
+        upscaleState.zoom = mode;
+        const img = $('upscaleImgAfter');
+        const map = { fit: 'btnUpscaleZoomFit', '100': 'btnUpscaleZoom100', '200': 'btnUpscaleZoom200' };
+        Object.entries(map).forEach(([k, id]) => {
+          const active = k === mode;
+          $(id).className = active
+            ? 'upscale-zoom-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-brand-600 text-white transition'
+            : 'upscale-zoom-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition';
+        });
+        if (!upscaleState.outW && !upscaleState.srcW) return;
+        const baseW = upscaleState.outW || upscaleState.srcW;
+        if (mode === 'fit') {
+          img.style.width = '';
+          img.style.maxWidth = '100%';
+          img.style.maxHeight = '460px';
+        } else if (mode === '100') {
+          img.style.maxWidth = 'none';
+          img.style.maxHeight = 'none';
+          img.style.width = `${baseW}px`;
+        } else if (mode === '200') {
+          img.style.maxWidth = 'none';
+          img.style.maxHeight = 'none';
+          img.style.width = `${baseW * 2}px`;
+        }
+      }
+
+      function loadUpscaleFile(file) {
+        if (!file || !file.type.startsWith('image/')) {
+          toast('Please select a valid image file (PNG, JPG, WebP, GIF, BMP).', 'error');
+          return;
+        }
+        if (upscaleState.srcUrl) URL.revokeObjectURL(upscaleState.srcUrl);
+        if (upscaleState.outUrl) URL.revokeObjectURL(upscaleState.outUrl);
+        upscaleState.file = file;
+        upscaleState.outBlob = null;
+        upscaleState.outUrl = null;
+        upscaleState.outW = 0;
+        upscaleState.outH = 0;
+
+        const url = URL.createObjectURL(file);
+        upscaleState.srcUrl = url;
+        const img = new Image();
+        img.onload = () => {
+          upscaleState.srcImg = img;
+          upscaleState.srcW = img.naturalWidth;
+          upscaleState.srcH = img.naturalHeight;
+          $('upscaleFileName').textContent = file.name;
+          $('upscaleImgAfter').src = url;
+          $('upscaleImgBefore').src = url;
+          $('upscaleBeforeClip').classList.add('hidden');
+          $('upscaleDividerLine').classList.add('hidden');
+          $('upscaleTagBefore').classList.add('hidden');
+          $('upscaleTagAfter').classList.add('hidden');
+          $('upscaleSplitBar').classList.add('hidden');
+          $('upscaleResultActions').classList.add('hidden');
+          $('upscaleDropzone').classList.add('hidden');
+          $('upscaleStageCard').classList.remove('hidden');
+          $('btnRunUpscale').disabled = false;
+          applyUpscaleZoom('fit');
+          updateUpscaleHints();
+          if (window.lucide) lucide.createIcons();
+        };
+        img.onerror = () => toast('Could not decode this image file.', 'error');
+        img.src = url;
+      }
+
+      function applyUnsharpMask(ctx, width, height, amountPct) {
+        if (amountPct <= 0) return;
+        const strength = (amountPct / 100) * 1.15;
+        const srcData = ctx.getImageData(0, 0, width, height);
+        const s = srcData.data;
+        const out = new Uint8ClampedArray(s.length);
+        for (let y = 0; y < height; y++) {
+          const yPrev = y > 0 ? y - 1 : 0;
+          const yNext = y < height - 1 ? y + 1 : height - 1;
+          for (let x = 0; x < width; x++) {
+            const xPrev = x > 0 ? x - 1 : 0;
+            const xNext = x < width - 1 ? x + 1 : width - 1;
+            const idx = (y * width + x) * 4;
+            const top = (yPrev * width + x) * 4;
+            const bot = (yNext * width + x) * 4;
+            const lft = (y * width + xPrev) * 4;
+            const rgt = (y * width + xNext) * 4;
+            for (let c = 0; c < 3; c++) {
+              const center = s[idx + c];
+              const blur = (s[top + c] + s[bot + c] + s[lft + c] + s[rgt + c] + center * 4) * 0.125;
+              const sharp = center + (center - blur) * strength;
+              out[idx + c] = sharp < 0 ? 0 : (sharp > 255 ? 255 : sharp);
+            }
+            out[idx + 3] = s[idx + 3];
+          }
+        }
+        ctx.putImageData(new ImageData(out, width, height), 0, 0);
+      }
+
+      function runCrispUpscaleCanvas(img, scale, sharpnessPct) {
+        const targetW = img.naturalWidth * scale;
+        const targetH = img.naturalHeight * scale;
+        let curCanvas = document.createElement('canvas');
+        curCanvas.width = img.naturalWidth;
+        curCanvas.height = img.naturalHeight;
+        curCanvas.getContext('2d').drawImage(img, 0, 0);
+
+        const steps = scale >= 4 ? [2, 2] : scale === 3 ? [1.732, 1.732] : [scale];
+        for (let i = 0; i < steps.length; i++) {
+          const nextW = i === steps.length - 1 ? targetW : Math.round(curCanvas.width * steps[i]);
+          const nextH = i === steps.length - 1 ? targetH : Math.round(curCanvas.height * steps[i]);
+          const next = document.createElement('canvas');
+          next.width = nextW;
+          next.height = nextH;
+          const nCtx = next.getContext('2d');
+          nCtx.imageSmoothingEnabled = true;
+          nCtx.imageSmoothingQuality = 'high';
+          nCtx.drawImage(curCanvas, 0, 0, nextW, nextH);
+          curCanvas = next;
+        }
+        if (sharpnessPct > 0) {
+          applyUnsharpMask(curCanvas.getContext('2d'), targetW, targetH, sharpnessPct);
+        }
+        return curCanvas;
+      }
+
+      async function getEsrganUpscaler(engine, scale, onStatus) {
+        const key = `${engine}-${scale}`;
+        const cfg = UPSCALER_CDN.models[key];
+        if (!cfg) throw new Error(`Model ${key} unavailable`);
+        if (upscaleState.upscalerCache[key]) return { upscaler: upscaleState.upscalerCache[key], label: cfg.label };
+
+        if (!window.tf) {
+          onStatus('Loading TensorFlow.js engine...', 10);
+          await loadExternalScript(UPSCALER_CDN.tf);
+        }
+        if (!window.Upscaler) {
+          onStatus('Loading UpscalerJS runtime...', 22);
+          await loadExternalScript(UPSCALER_CDN.upscaler);
+        }
+        if (!window[cfg.global]) {
+          onStatus(`Loading ${cfg.label} neural weights...`, 35);
+          await loadExternalScript(cfg.url);
+        }
+        const modelDef = window[cfg.global];
+        if (!modelDef || !window.Upscaler) throw new Error('Failed to initialize ESRGAN model');
+        const inst = new window.Upscaler({ model: modelDef });
+        upscaleState.upscalerCache[key] = inst;
+        return { upscaler: inst, label: cfg.label };
+      }
+
+      async function runUpscale() {
+        if (!upscaleState.srcImg || upscaleState.running) return;
+        upscaleState.running = true;
+        upscaleState.abortCtrl = new AbortController();
+        const t0 = performance.now();
+
+        const setProgress = (text, pct) => {
+          $('upscaleProgressText').textContent = text;
+          $('upscaleProgressPct').textContent = `${Math.round(pct)}%`;
+          $('upscaleProgressBar').style.width = `${Math.round(pct)}%`;
+        };
+
+        $('upscaleProgressBox').classList.remove('hidden');
+        $('btnRunUpscale').disabled = true;
+        $('btnCancelUpscale').classList.remove('hidden');
+        setProgress('Preparing image...', 5);
+
+        try {
+          let resultCanvas = null;
+          let usedLabel = `Instant Crisp ${upscaleState.scale}×`;
+
+          if (upscaleState.engine === 'crisp') {
+            setProgress(`Upscaling ${upscaleState.scale}× with Instant Crisp...`, 45);
+            await new Promise((r) => setTimeout(r, 20));
+            resultCanvas = runCrispUpscaleCanvas(upscaleState.srcImg, upscaleState.scale, upscaleState.sharpness);
+            setProgress('Encoding output image...', 90);
+          } else {
+            try {
+              const { upscaler, label } = await getEsrganUpscaler(upscaleState.engine, upscaleState.scale, setProgress);
+              usedLabel = label;
+              setProgress(`Running ${label} neural network (tiled)...`, 40);
+              const patchSize = Math.max(upscaleState.srcW, upscaleState.srcH) > 400 ? 64 : 96;
+              const dataUrl = await upscaler.upscale(upscaleState.srcImg, {
+                output: 'base64',
+                patchSize,
+                padding: 4,
+                signal: upscaleState.abortCtrl.signal,
+                progress: (pct) => {
+                  const mapped = 40 + pct * 52;
+                  setProgress(`Upscaling tiles with ${label}...`, mapped);
+                }
+              });
+
+              const aiImg = await new Promise((resolve, reject) => {
+                const im = new Image();
+                im.onload = () => resolve(im);
+                im.onerror = reject;
+                im.src = dataUrl;
+              });
+              resultCanvas = document.createElement('canvas');
+              resultCanvas.width = aiImg.naturalWidth;
+              resultCanvas.height = aiImg.naturalHeight;
+              const rCtx = resultCanvas.getContext('2d');
+              rCtx.drawImage(aiImg, 0, 0);
+              if (upscaleState.sharpness > 0) {
+                setProgress('Applying subtle edge sharpening...', 94);
+                applyUnsharpMask(rCtx, resultCanvas.width, resultCanvas.height, Math.round(upscaleState.sharpness * 0.5));
+              }
+            } catch (aiErr) {
+              if (upscaleState.abortCtrl && upscaleState.abortCtrl.signal.aborted) {
+                throw aiErr;
+              }
+              toast('AI model unavailable or blocked — fell back to Instant Crisp upscale.', 'info');
+              usedLabel = `Instant Crisp ${upscaleState.scale}× (Fallback)`;
+              setProgress('Running Instant Crisp fallback...', 65);
+              resultCanvas = runCrispUpscaleCanvas(upscaleState.srcImg, upscaleState.scale, Math.max(35, upscaleState.sharpness));
+            }
+          }
+
+          setProgress('Encoding final file...', 96);
+          const mime = upscaleState.format;
+          const q = mime === 'image/png' ? undefined : upscaleState.quality / 100;
+          const blob = await new Promise((resolve) => resultCanvas.toBlob(resolve, mime, q));
+          if (!blob) throw new Error('Could not encode upscaled image');
+
+          if (upscaleState.outUrl) URL.revokeObjectURL(upscaleState.outUrl);
+          upscaleState.outBlob = blob;
+          upscaleState.outUrl = URL.createObjectURL(blob);
+          upscaleState.outW = resultCanvas.width;
+          upscaleState.outH = resultCanvas.height;
+
+          $('upscaleImgAfter').src = upscaleState.outUrl;
+          $('upscaleBeforeClip').classList.remove('hidden');
+          $('upscaleDividerLine').classList.remove('hidden');
+          $('upscaleTagBefore').classList.remove('hidden');
+          $('upscaleTagAfter').classList.remove('hidden');
+          $('upscaleTagAfter').textContent = usedLabel;
+          $('upscaleSplitBar').classList.remove('hidden');
+          $('upscaleResultActions').classList.remove('hidden');
+          $('rngUpscaleSplit').value = '50';
+          applyUpscaleSplit(50);
+
+          const secs = ((performance.now() - t0) / 1000).toFixed(1);
+          $('upscaleResultStats').textContent = `${usedLabel} • ${upscaleState.outW}×${upscaleState.outH} px • ${formatBytes(blob.size)} • ${secs}s`;
+          updateUpscaleHints();
+          setProgress('Done!', 100);
+          toast(`Upscaled to ${upscaleState.outW}×${upscaleState.outH} px (${usedLabel})`, 'success');
+        } catch (err) {
+          if (upscaleState.abortCtrl && upscaleState.abortCtrl.signal.aborted) {
+            toast('Upscaling cancelled.', 'info');
+          } else {
+            toast(err && err.message ? err.message : 'Upscaling failed.', 'error');
+          }
+        } finally {
+          upscaleState.running = false;
+          upscaleState.abortCtrl = null;
+          $('btnRunUpscale').disabled = !upscaleState.srcImg;
+          $('btnCancelUpscale').classList.add('hidden');
+          setTimeout(() => $('upscaleProgressBox').classList.add('hidden'), 600);
+        }
+      }
+
+      // Bind AI Upscaler Controls
+      document.querySelectorAll('.upscale-engine-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setUpscaleEngine(btn.dataset.upscaleEngine));
+      });
+      document.querySelectorAll('.upscale-scale-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (btn.disabled) return;
+          setUpscaleScale(parseInt(btn.dataset.upscaleScale, 10));
+        });
+      });
+      $('rngUpscaleSharp').addEventListener('input', (e) => {
+        upscaleState.sharpness = parseInt(e.target.value, 10);
+        $('lblUpscaleSharp').textContent = `${upscaleState.sharpness}%`;
+      });
+      $('selUpscaleFormat').addEventListener('change', (e) => {
+        upscaleState.format = e.target.value;
+      });
+      $('rngUpscaleQuality').addEventListener('input', (e) => {
+        upscaleState.quality = parseInt(e.target.value, 10);
+        $('lblUpscaleQuality').textContent = `${upscaleState.quality}%`;
+      });
+      $('rngUpscaleSplit').addEventListener('input', (e) => applyUpscaleSplit(e.target.value));
+
+      let isDraggingUpscaleSplit = false;
+      const updateSplitFromClientX = (clientX) => {
+        if (!upscaleState.outBlob) return;
+        const rect = $('upscaleCompareWrap').getBoundingClientRect();
+        if (!rect.width) return;
+        const pct = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+        $('rngUpscaleSplit').value = String(Math.round(pct));
+        $('rngUpscaleSplit').dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      $('upscaleCompareWrap').addEventListener('pointerdown', (e) => {
+        if (!upscaleState.outBlob) return;
+        isDraggingUpscaleSplit = true;
+        updateSplitFromClientX(e.clientX);
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (isDraggingUpscaleSplit) updateSplitFromClientX(e.clientX);
+      });
+      window.addEventListener('pointerup', () => { isDraggingUpscaleSplit = false; });
+
+      $('btnUpscaleZoomFit').addEventListener('click', () => applyUpscaleZoom('fit'));
+      $('btnUpscaleZoom100').addEventListener('click', () => applyUpscaleZoom('100'));
+      $('btnUpscaleZoom200').addEventListener('click', () => applyUpscaleZoom('200'));
+
+      $('upscaleDropzone').addEventListener('click', () => $('upscaleFileInput').click());
+      $('upscaleDropzone').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('upscaleFileInput').click(); }
+      });
+      $('upscaleFileInput').addEventListener('change', (e) => {
+        if (e.target.files && e.target.files.length) loadUpscaleFiles(e.target.files);
+        e.target.value = '';
+      });
+      $('upscaleDropzone').addEventListener('dragover', (e) => {
+        e.preventDefault();
+        $('upscaleDropzone').classList.add('drag-over');
+      });
+      $('upscaleDropzone').addEventListener('dragleave', () => $('upscaleDropzone').classList.remove('drag-over'));
+      $('upscaleDropzone').addEventListener('drop', (e) => {
+        e.preventDefault();
+        $('upscaleDropzone').classList.remove('drag-over');
+        if (e.dataTransfer.files && e.dataTransfer.files.length) loadUpscaleFiles(e.dataTransfer.files);
+      });
+
+      window.addEventListener('paste', (e) => {
+        if ($('upscaleStudioView').classList.contains('hidden')) return;
+        const items = e.clipboardData && e.clipboardData.items ? Array.from(e.clipboardData.items) : [];
+        const imgItem = items.find((it) => it.type && it.type.startsWith('image/'));
+        if (imgItem) {
+          const f = imgItem.getAsFile();
+          if (f) loadUpscaleFile(f);
+        }
+      });
+
+      $('btnUpscaleReset').addEventListener('click', () => {
+        upscaleState.file = null;
+        upscaleState.srcImg = null;
+        upscaleState.outBlob = null;
+        $('upscaleStageCard').classList.add('hidden');
+        $('upscaleDropzone').classList.remove('hidden');
+        $('btnRunUpscale').disabled = true;
+        updateUpscaleHints();
+      });
+
+      $('btnRunUpscale').addEventListener('click', runUpscale);
+      $('btnCancelUpscale').addEventListener('click', () => {
+        if (upscaleState.abortCtrl) upscaleState.abortCtrl.abort();
+      });
+
+      $('btnUpscaleDownload').addEventListener('click', () => {
+        if (!upscaleState.outBlob || !upscaleState.file) return;
+        const ext = upscaleState.format === 'image/webp' ? 'webp' : upscaleState.format === 'image/jpeg' ? 'jpg' : 'png';
+        const base = upscaleState.file.name.replace(/\.[^.]+$/, '');
+        const fname = `${base}-upscaled-${upscaleState.scale}x.${ext}`;
+        downloadBlob(upscaleState.outBlob, fname);
+        toast(`Downloaded ${fname}`, 'success');
+      });
+
+      $('btnUpscaleCopy').addEventListener('click', async () => {
+        if (!upscaleState.outBlob) return;
+        try {
+          if (navigator.clipboard && window.ClipboardItem) {
+            await navigator.clipboard.write([new ClipboardItem({ [upscaleState.outBlob.type]: upscaleState.outBlob })]);
+            toast('Copied upscaled image to clipboard!', 'success');
+          } else {
+            toast('Clipboard image copy is not supported in this browser.', 'info');
+          }
+        } catch (_) {
+          toast('Could not copy image to clipboard — use Download instead.', 'info');
+        }
+      });
+
+      $('btnUpscaleSendConverter').addEventListener('click', () => {
+        if (!upscaleState.outBlob || !upscaleState.file || !window.__webpStudioAddFiles) return;
+        const ext = upscaleState.format === 'image/webp' ? 'webp' : upscaleState.format === 'image/jpeg' ? 'jpg' : 'png';
+        const base = upscaleState.file.name.replace(/\.[^.]+$/, '');
+        const f = new File([upscaleState.outBlob], `${base}-upscaled-${upscaleState.scale}x.${ext}`, { type: upscaleState.outBlob.type });
+        setStudioMode('image');
+        window.__webpStudioAddFiles([f]);
+        toast('Sent upscaled image to Image Converter!', 'success');
+      });
+
+      $('btnUpscaleTrySample').addEventListener('click', () => {
+        const c = document.createElement('canvas');
+        c.width = 180;
+        c.height = 135;
+        const ctx = c.getContext('2d');
+        const bg = ctx.createLinearGradient(0, 0, 180, 135);
+        bg.addColorStop(0, '#18181b');
+        bg.addColorStop(1, '#27272a');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, 180, 135);
+        const rad = ctx.createRadialGradient(90, 62, 6, 90, 62, 62);
+        rad.addColorStop(0, 'rgba(255,97,21,0.55)');
+        rad.addColorStop(1, 'rgba(255,97,21,0)');
+        ctx.fillStyle = rad;
+        ctx.fillRect(0, 0, 180, 135);
+        ctx.strokeStyle = '#ff6115';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(90, 62, 34, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#3f3f46';
+        ctx.beginPath();
+        ctx.arc(90, 62, 24, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ff6115';
+        ctx.beginPath();
+        ctx.arc(90, 62, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('LOW-RES 180×135', 90, 118);
+        c.toBlob((blob) => {
+          if (!blob) return;
+          const sampleFile = new File([blob], 'sample-lowres-180x135.png', { type: 'image/png' });
+          loadUpscaleFile(sampleFile);
+          toast('Loaded 180×135 sample — click "Upscale 2×" or "4×" to test!', 'success');
+        }, 'image/png');
+      });
+
+      // ==================== AI UPSCALER BATCH QUEUE & SHORTCUT ====================
+      const upscaleQueue = [];
+      let activeUpscaleIdx = -1;
+
+      function renderUpscaleBatchBar() {
+        const bar = $('upscaleBatchBar');
+        if (upscaleQueue.length <= 1) {
+          bar.classList.add('hidden');
+          return;
+        }
+        bar.classList.remove('hidden');
+        const doneCount = upscaleQueue.filter((q) => q.outBlob).length;
+        $('upscaleBatchLabel').textContent = `Batch Queue (${upscaleQueue.length} images • ${doneCount} upscaled)`;
+        $('btnUpscaleZipAll').classList.toggle('hidden', doneCount < 2);
+        const thumbs = $('upscaleBatchThumbs');
+        thumbs.innerHTML = '';
+        upscaleQueue.forEach((entry, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isAct = idx === activeUpscaleIdx;
+          btn.className = `relative shrink-0 w-14 h-14 rounded-xl overflow-hidden border-2 transition ${isAct ? 'border-brand-500 ring-2 ring-brand-500/30' : 'border-slate-200 dark:border-slate-700 opacity-80 hover:opacity-100'}`;
+          btn.title = entry.file.name;
+          btn.innerHTML = `<img src="${entry.thumbUrl}" alt="" class="w-full h-full object-cover" />${entry.outBlob ? '<span class="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-emerald-500 text-white text-[9px] font-bold flex items-center justify-center">✓</span>' : ''}`;
+          btn.addEventListener('click', () => selectUpscaleQueueItem(idx));
+          thumbs.appendChild(btn);
+        });
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function selectUpscaleQueueItem(idx) {
+        if (idx < 0 || idx >= upscaleQueue.length) return;
+        activeUpscaleIdx = idx;
+        const entry = upscaleQueue[idx];
+        loadUpscaleFile(entry.file);
+        if (entry.outBlob) {
+          setTimeout(() => {
+            if (activeUpscaleIdx !== idx) return;
+            upscaleState.outBlob = entry.outBlob;
+            upscaleState.outUrl = entry.outUrl;
+            upscaleState.outW = entry.outW;
+            upscaleState.outH = entry.outH;
+            $('upscaleImgAfter').src = entry.outUrl;
+            $('upscaleBeforeClip').classList.remove('hidden');
+            $('upscaleDividerLine').classList.remove('hidden');
+            $('upscaleTagBefore').classList.remove('hidden');
+            $('upscaleTagAfter').classList.remove('hidden');
+            $('upscaleSplitBar').classList.remove('hidden');
+            $('upscaleResultActions').classList.remove('hidden');
+            $('upscaleResultStats').textContent = `${entry.outW}×${entry.outH} px • ${formatBytes(entry.outBlob.size)}`;
+            applyUpscaleSplit(50);
+            updateUpscaleHints();
+          }, 40);
+        }
+        renderUpscaleBatchBar();
+      }
+
+      function loadUpscaleFiles(fileList) {
+        const valid = Array.from(fileList).filter((f) => f && f.type && f.type.startsWith('image/'));
+        if (!valid.length) {
+          toast('Please select valid image files.', 'error');
+          return;
+        }
+        valid.forEach((f) => {
+          upscaleQueue.push({ file: f, thumbUrl: URL.createObjectURL(f), outBlob: null, outUrl: null, outW: 0, outH: 0 });
+        });
+        if (activeUpscaleIdx < 0) activeUpscaleIdx = 0;
+        selectUpscaleQueueItem(upscaleQueue.length === valid.length ? 0 : upscaleQueue.length - 1);
+      }
+
+      $('btnUpscaleAddMore').addEventListener('click', () => $('upscaleFileInput').click());
+      $('btnUpscaleZipAll').addEventListener('click', async () => {
+        const done = upscaleQueue.filter((q) => q.outBlob);
+        if (!done.length || !window.JSZip) return;
+        const zip = new JSZip();
+        const ext = upscaleState.format === 'image/webp' ? 'webp' : upscaleState.format === 'image/jpeg' ? 'jpg' : 'png';
+        done.forEach((q, i) => {
+          const base = q.file.name.replace(/\.[^.]+$/, '');
+          zip.file(`${base}-upscaled-${upscaleState.scale}x-${i + 1}.${ext}`, q.outBlob);
+        });
+        const zblob = await zip.generateAsync({ type: 'blob' });
+        downloadBlob(zblob, `upscaled-images-${done.length}.zip`);
+        toast(`Downloaded ZIP with ${done.length} upscaled images.`, 'success');
+      });
+
+      const origRunUpscaleRef = runUpscale;
+      $('btnRunUpscale').removeEventListener('click', runUpscale);
+      $('btnRunUpscale').addEventListener('click', async () => {
+        if (upscaleQueue.length <= 1) {
+          await origRunUpscaleRef();
+          if (activeUpscaleIdx >= 0 && upscaleQueue[activeUpscaleIdx] && upscaleState.outBlob) {
+            upscaleQueue[activeUpscaleIdx].outBlob = upscaleState.outBlob;
+            upscaleQueue[activeUpscaleIdx].outUrl = URL.createObjectURL(upscaleState.outBlob);
+            upscaleQueue[activeUpscaleIdx].outW = upscaleState.outW;
+            upscaleQueue[activeUpscaleIdx].outH = upscaleState.outH;
+            renderUpscaleBatchBar();
+          }
+        } else {
+          for (let i = 0; i < upscaleQueue.length; i++) {
+            if (upscaleQueue[i].outBlob) continue;
+            selectUpscaleQueueItem(i);
+            await new Promise((r) => setTimeout(r, 80));
+            await origRunUpscaleRef();
+            if (upscaleState.outBlob) {
+              upscaleQueue[i].outBlob = upscaleState.outBlob;
+              upscaleQueue[i].outUrl = URL.createObjectURL(upscaleState.outBlob);
+              upscaleQueue[i].outW = upscaleState.outW;
+              upscaleQueue[i].outH = upscaleState.outH;
+              renderUpscaleBatchBar();
+            }
+          }
+        }
+      });
+
+      $('btnUpscaleReset').addEventListener('click', () => {
+        upscaleQueue.length = 0;
+        activeUpscaleIdx = -1;
+        renderUpscaleBatchBar();
+      });
+
+      window.__webpStudioOpenUpscale = (file) => {
+        setStudioMode('upscale');
+        upscaleQueue.length = 0;
+        activeUpscaleIdx = -1;
+        loadUpscaleFiles([file]);
+        toast(`Loaded ${file.name} in AI Upscaler`, 'info');
+      };
+
+      // Persist AI Upscaler settings
+      const UPSCALE_PREF_KEY = 'webp_studio_upscale_v1';
+      function saveUpscalePrefs() {
+        try {
+          localStorage.setItem(UPSCALE_PREF_KEY, JSON.stringify({
+            engine: upscaleState.engine, scale: upscaleState.scale, sharpness: upscaleState.sharpness, format: upscaleState.format, quality: upscaleState.quality
+          }));
+        } catch (_) {}
+      }
+      try {
+        const up = JSON.parse(localStorage.getItem(UPSCALE_PREF_KEY) || 'null');
+        if (up) {
+          if (up.engine) setUpscaleEngine(up.engine);
+          if (up.scale) setUpscaleScale(up.scale);
+          if (typeof up.sharpness === 'number') { upscaleState.sharpness = up.sharpness; $('rngUpscaleSharp').value = String(up.sharpness); $('lblUpscaleSharp').textContent = `${up.sharpness}%`; }
+          if (up.format) { upscaleState.format = up.format; $('selUpscaleFormat').value = up.format; }
+          if (typeof up.quality === 'number') { upscaleState.quality = up.quality; $('rngUpscaleQuality').value = String(up.quality); $('lblUpscaleQuality').textContent = `${up.quality}%`; }
+        }
+      } catch (_) {}
+      document.querySelectorAll('.upscale-engine-btn, .upscale-scale-btn').forEach((b) => b.addEventListener('click', saveUpscalePrefs));
+      $('rngUpscaleSharp').addEventListener('change', saveUpscalePrefs);
+      $('selUpscaleFormat').addEventListener('change', saveUpscalePrefs);
+      $('rngUpscaleQuality').addEventListener('change', saveUpscalePrefs);
+
+      // ==================== AI BACKGROUND REMOVER ====================
+      const bgState = {
+        engine: 'ai',
+        backdrop: 'transparent',
+        tolerance: 32,
+        feather: 1.5,
+        format: 'image/png',
+        file: null,
+        srcUrl: null,
+        srcImg: null,
+        cutoutCanvas: null,
+        outBlob: null,
+        outUrl: null,
+        running: false
+      };
+
+      function setBgEngine(engine) {
+        bgState.engine = engine;
+        document.querySelectorAll('.bg-engine-btn').forEach((btn) => {
+          const active = btn.dataset.bgEngine === engine;
+          btn.className = active
+            ? 'bg-engine-btn w-full text-left p-3 rounded-xl border-2 border-brand-500 bg-brand-50/70 dark:bg-brand-950/40 transition'
+            : 'bg-engine-btn w-full text-left p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition';
+        });
+        $('bgSmartControls').classList.toggle('hidden', engine !== 'smart');
+        $('bgEngineBadge').textContent = engine === 'smart' ? 'Instant Local' : 'AI ONNX';
+        try { localStorage.setItem('webp_studio_bg_v1', JSON.stringify({ engine: bgState.engine, backdrop: bgState.backdrop, tolerance: bgState.tolerance })); } catch (_) {}
+      }
+
+      function applyBgSplit(pct) {
+        const clamped = Math.max(0, Math.min(100, Number(pct)));
+        $('bgBeforeClip').style.clipPath = `inset(0 ${100 - clamped}% 0 0)`;
+        $('bgDividerLine').style.left = `${clamped}%`;
+      }
+
+      async function compositeBgOutput() {
+        if (!bgState.cutoutCanvas) return;
+        const c = document.createElement('canvas');
+        c.width = bgState.cutoutCanvas.width;
+        c.height = bgState.cutoutCanvas.height;
+        const ctx = c.getContext('2d');
+        const mime = bgState.format;
+        if (bgState.backdrop !== 'transparent' || mime === 'image/jpeg') {
+          ctx.fillStyle = bgState.backdrop === 'transparent' ? '#ffffff' : bgState.backdrop;
+          ctx.fillRect(0, 0, c.width, c.height);
+        }
+        ctx.drawImage(bgState.cutoutCanvas, 0, 0);
+        const blob = await new Promise((res) => c.toBlob(res, mime, mime === 'image/png' ? undefined : 0.92));
+        if (!blob) return;
+        if (bgState.outUrl) URL.revokeObjectURL(bgState.outUrl);
+        bgState.outBlob = blob;
+        bgState.outUrl = URL.createObjectURL(blob);
+        $('bgImgAfter').src = bgState.outUrl;
+        $('bgResultStats').textContent = `${c.width}×${c.height} px • ${formatBytes(blob.size)}`;
+      }
+
+      function runSmartStudioCutout(img, tolPct, featherPx) {
+        const w = img.naturalWidth;
+        const h = img.naturalHeight;
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const d = imgData.data;
+        const visited = new Uint8Array(w * h);
+        const mask = new Uint8Array(w * h);
+        const seeds = [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]];
+        const refColors = seeds.map(([sx, sy]) => {
+          const i = (sy * w + sx) * 4;
+          return [d[i], d[i + 1], d[i + 2]];
+        });
+        const maxDist = (tolPct / 100) * 255 * 1.45;
+        const q = [];
+        seeds.forEach(([sx, sy]) => {
+          const pos = sy * w + sx;
+          if (!visited[pos]) { visited[pos] = 1; q.push(pos); }
+        });
+        let head = 0;
+        while (head < q.length) {
+          const pos = q[head++];
+          const px = pos % w;
+          const py = (pos - px) / w;
+          const idx = pos * 4;
+          const r = d[idx], g = d[idx + 1], b = d[idx + 2];
+          let match = false;
+          for (let k = 0; k < refColors.length; k++) {
+            const dr = r - refColors[k][0], dg = g - refColors[k][1], db = b - refColors[k][2];
+            if (Math.sqrt(dr * dr + dg * dg + db * db) <= maxDist) { match = true; break; }
+          }
+          if (!match) continue;
+          mask[pos] = 1;
+          if (px > 0 && !visited[pos - 1]) { visited[pos - 1] = 1; q.push(pos - 1); }
+          if (px < w - 1 && !visited[pos + 1]) { visited[pos + 1] = 1; q.push(pos + 1); }
+          if (py > 0 && !visited[pos - w]) { visited[pos - w] = 1; q.push(pos - w); }
+          if (py < h - 1 && !visited[pos + w]) { visited[pos + w] = 1; q.push(pos + w); }
+        }
+        for (let p = 0; p < w * h; p++) {
+          if (mask[p]) d[p * 4 + 3] = 0;
+        }
+        if (featherPx > 0) {
+          const alphaCopy = new Uint8Array(w * h);
+          for (let p = 0; p < w * h; p++) alphaCopy[p] = d[p * 4 + 3];
+          for (let y = 1; y < h - 1; y++) {
+            for (let x = 1; x < w - 1; x++) {
+              const p = y * w + x;
+              if (alphaCopy[p] === 255) {
+                const bgNeighbors = (alphaCopy[p - 1] === 0) + (alphaCopy[p + 1] === 0) + (alphaCopy[p - w] === 0) + (alphaCopy[p + w] === 0);
+                if (bgNeighbors > 0) {
+                  d[p * 4 + 3] = Math.max(40, Math.round(255 - bgNeighbors * 38 * Math.min(2, featherPx)));
+                }
+              }
+            }
+          }
+        }
+        ctx.putImageData(imgData, 0, 0);
+        return c;
+      }
+
+      function loadBgFile(file) {
+        if (!file || !file.type.startsWith('image/')) {
+          toast('Please select a valid image file.', 'error');
+          return;
+        }
+        if (bgState.srcUrl) URL.revokeObjectURL(bgState.srcUrl);
+        bgState.file = file;
+        bgState.cutoutCanvas = null;
+        bgState.outBlob = null;
+        const url = URL.createObjectURL(file);
+        bgState.srcUrl = url;
+        const img = new Image();
+        img.onload = () => {
+          bgState.srcImg = img;
+          $('bgFileName').textContent = file.name;
+          $('bgDimsMeta').textContent = `${img.naturalWidth}×${img.naturalHeight} px (${formatBytes(file.size)})`;
+          $('bgImgAfter').src = url;
+          $('bgImgBefore').src = url;
+          $('bgBeforeClip').classList.add('hidden');
+          $('bgDividerLine').classList.add('hidden');
+          $('bgTagBefore').classList.add('hidden');
+          $('bgTagAfter').classList.add('hidden');
+          $('bgSplitBar').classList.add('hidden');
+          $('bgResultActions').classList.add('hidden');
+          $('bgDropzone').classList.add('hidden');
+          $('bgStageCard').classList.remove('hidden');
+          $('btnRunBgRemove').disabled = false;
+          if (window.lucide) lucide.createIcons();
+        };
+        img.src = url;
+      }
+
+      async function runBgRemoval() {
+        if (!bgState.srcImg || bgState.running) return;
+        bgState.running = true;
+        $('btnRunBgRemove').disabled = true;
+        $('bgProgressBox').classList.remove('hidden');
+        const setP = (t, p) => {
+          $('bgProgressText').textContent = t;
+          $('bgProgressPct').textContent = `${Math.round(p)}%`;
+          $('bgProgressBar').style.width = `${Math.round(p)}%`;
+        };
+        setP('Preparing cutout...', 10);
+        try {
+          if (bgState.engine === 'smart') {
+            setP('Running Instant Studio Cutout...', 60);
+            await new Promise((r) => setTimeout(r, 20));
+            bgState.cutoutCanvas = runSmartStudioCutout(bgState.srcImg, bgState.tolerance, bgState.feather);
+          } else {
+            try {
+              setP('Loading AI background removal model...', 25);
+              const mod = await import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm');
+              const removeBg = mod.removeBackground || (mod.default && mod.default.removeBackground) || mod.default;
+              if (typeof removeBg !== 'function') throw new Error('AI module unavailable');
+              const resBlob = await removeBg(bgState.file, {
+                progress: (key, cur, tot) => {
+                  const pct = tot ? 25 + (cur / tot) * 65 : 55;
+                  setP('Running AI subject segmentation...', Math.min(92, pct));
+                }
+              });
+              const resUrl = URL.createObjectURL(resBlob);
+              const cutImg = await new Promise((resolve, reject) => {
+                const im = new Image();
+                im.onload = () => resolve(im);
+                im.onerror = reject;
+                im.src = resUrl;
+              });
+              URL.revokeObjectURL(resUrl);
+              const c = document.createElement('canvas');
+              c.width = cutImg.naturalWidth;
+              c.height = cutImg.naturalHeight;
+              c.getContext('2d').drawImage(cutImg, 0, 0);
+              bgState.cutoutCanvas = c;
+            } catch (_) {
+              toast('AI model unavailable — switched to Instant Studio Cutout.', 'info');
+              setP('Running Instant Studio Cutout fallback...', 70);
+              bgState.cutoutCanvas = runSmartStudioCutout(bgState.srcImg, bgState.tolerance, bgState.feather);
+            }
+          }
+          setP('Compositing backdrop...', 95);
+          await compositeBgOutput();
+          $('bgBeforeClip').classList.remove('hidden');
+          $('bgDividerLine').classList.remove('hidden');
+          $('bgTagBefore').classList.remove('hidden');
+          $('bgTagAfter').classList.remove('hidden');
+          $('bgSplitBar').classList.remove('hidden');
+          $('bgResultActions').classList.remove('hidden');
+          $('rngBgSplit').value = '50';
+          applyBgSplit(50);
+          setP('Done!', 100);
+          toast('Background removed!', 'success');
+        } catch (err) {
+          toast(err && err.message ? err.message : 'Background removal failed.', 'error');
+        } finally {
+          bgState.running = false;
+          $('btnRunBgRemove').disabled = !bgState.srcImg;
+          setTimeout(() => $('bgProgressBox').classList.add('hidden'), 600);
+        }
+      }
+
+      document.querySelectorAll('.bg-engine-btn').forEach((b) => b.addEventListener('click', () => setBgEngine(b.dataset.bgEngine)));
+      $('rngBgTolerance').addEventListener('input', (e) => { bgState.tolerance = parseInt(e.target.value, 10); $('lblBgTolerance').textContent = `${bgState.tolerance}%`; });
+      $('rngBgFeather').addEventListener('input', (e) => { bgState.feather = parseFloat(e.target.value); $('lblBgFeather').textContent = `${bgState.feather} px`; });
+      document.querySelectorAll('.bg-backdrop-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          bgState.backdrop = b.dataset.bgBackdrop;
+          document.querySelectorAll('.bg-backdrop-btn').forEach((x) => {
+            x.classList.toggle('border-2', x === b);
+            x.classList.toggle('border-brand-500', x === b);
+          });
+          if (bgState.cutoutCanvas) compositeBgOutput();
+        });
+      });
+      $('clrBgCustom').addEventListener('input', (e) => {
+        bgState.backdrop = e.target.value;
+        if (bgState.cutoutCanvas) compositeBgOutput();
+      });
+      $('selBgFormat').addEventListener('change', (e) => {
+        bgState.format = e.target.value;
+        if (bgState.cutoutCanvas) compositeBgOutput();
+      });
+      $('rngBgSplit').addEventListener('input', (e) => applyBgSplit(e.target.value));
+      $('btnRunBgRemove').addEventListener('click', runBgRemoval);
+      $('bgDropzone').addEventListener('click', () => $('bgFileInput').click());
+      $('bgDropzone').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('bgFileInput').click(); } });
+      $('bgFileInput').addEventListener('change', (e) => { if (e.target.files && e.target.files[0]) loadBgFile(e.target.files[0]); e.target.value = ''; });
+      $('bgDropzone').addEventListener('dragover', (e) => { e.preventDefault(); $('bgDropzone').classList.add('drag-over'); });
+      $('bgDropzone').addEventListener('dragleave', () => $('bgDropzone').classList.remove('drag-over'));
+      $('bgDropzone').addEventListener('drop', (e) => { e.preventDefault(); $('bgDropzone').classList.remove('drag-over'); if (e.dataTransfer.files && e.dataTransfer.files[0]) loadBgFile(e.dataTransfer.files[0]); });
+      window.addEventListener('paste', (e) => {
+        if ($('bgStudioView').classList.contains('hidden')) return;
+        const items = e.clipboardData && e.clipboardData.items ? Array.from(e.clipboardData.items) : [];
+        const imgItem = items.find((it) => it.type && it.type.startsWith('image/'));
+        if (imgItem) { const f = imgItem.getAsFile(); if (f) loadBgFile(f); }
+      });
+      $('btnBgReset').addEventListener('click', () => {
+        bgState.file = null; bgState.srcImg = null; bgState.cutoutCanvas = null;
+        $('bgStageCard').classList.add('hidden');
+        $('bgDropzone').classList.remove('hidden');
+        $('btnRunBgRemove').disabled = true;
+      });
+      $('btnBgDownload').addEventListener('click', () => {
+        if (!bgState.outBlob || !bgState.file) return;
+        const ext = bgState.format === 'image/webp' ? 'webp' : bgState.format === 'image/jpeg' ? 'jpg' : 'png';
+        const base = bgState.file.name.replace(/\.[^.]+$/, '');
+        downloadBlob(bgState.outBlob, `${base}-cutout.${ext}`);
+        toast('Downloaded cutout image!', 'success');
+      });
+      $('btnBgCopy').addEventListener('click', async () => {
+        if (!bgState.outBlob) return;
+        try {
+          if (navigator.clipboard && window.ClipboardItem) {
+            await navigator.clipboard.write([new ClipboardItem({ [bgState.outBlob.type]: bgState.outBlob })]);
+            toast('Copied cutout to clipboard!', 'success');
+          }
+        } catch (_) { toast('Use Download to save this cutout.', 'info'); }
+      });
+      $('btnBgSendConverter').addEventListener('click', () => {
+        if (!bgState.outBlob || !bgState.file || !window.__webpStudioAddFiles) return;
+        const ext = bgState.format === 'image/webp' ? 'webp' : bgState.format === 'image/jpeg' ? 'jpg' : 'png';
+        const base = bgState.file.name.replace(/\.[^.]+$/, '');
+        const f = new File([bgState.outBlob], `${base}-cutout.${ext}`, { type: bgState.outBlob.type });
+        setStudioMode('image');
+        window.__webpStudioAddFiles([f]);
+        toast('Sent cutout to Image Converter!', 'success');
+      });
+      $('btnBgTrySample').addEventListener('click', () => {
+        const c = document.createElement('canvas');
+        c.width = 480; c.height = 480;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(0, 0, 480, 480);
+        ctx.fillStyle = '#18181b';
+        ctx.beginPath(); ctx.arc(240, 240, 155, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ff6115'; ctx.lineWidth = 14;
+        ctx.beginPath(); ctx.arc(240, 240, 132, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#27272a';
+        ctx.beginPath(); ctx.arc(240, 240, 88, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ff6115';
+        ctx.beginPath(); ctx.arc(240, 240, 34, 0, Math.PI * 2); ctx.fill();
+        c.toBlob((blob) => {
+          if (!blob) return;
+          loadBgFile(new File([blob], 'sample-speaker-product.png', { type: 'image/png' }));
+          toast('Loaded sample product — click "Remove Background" to test!', 'success');
+        }, 'image/png');
+      });
+
+      // ==================== QR CODE STUDIO ====================
+      const qrState = {
+        type: 'url',
+        fg: '#121214',
+        bg: '#ffffff',
+        size: 1024,
+        margin: 4,
+        brandLogo: false,
+        customLogoImg: null
+      };
+
+      function getQrPayload() {
+        if (qrState.type === 'url') return ($('txtQrUrl').value || 'https://inphaseaudio.co.uk').trim();
+        if (qrState.type === 'text') return ($('txtQrText').value || 'WebP Studio').trim();
+        if (qrState.type === 'email') {
+          const to = ($('txtQrEmailTo').value || 'nilesh.keni@ipiltd.net').trim();
+          const sub = ($('txtQrEmailSub').value || '').trim();
+          return sub ? `mailto:${to}?subject=${encodeURIComponent(sub)}` : `mailto:${to}`;
+        }
+        if (qrState.type === 'wifi') {
+          const ssid = ($('txtQrWifiSsid').value || 'OfficeWiFi').trim();
+          const pass = ($('txtQrWifiPass').value || '').trim();
+          const enc = $('selQrWifiEnc').value;
+          return `WIFI:T:${enc};S:${ssid};P:${pass};;`;
+        }
+        if (qrState.type === 'phone') return `tel:${($('txtQrPhone').value || '+441159000000').trim()}`;
+        return 'https://inphaseaudio.co.uk';
+      }
+
+      async function ensureQrLib() {
+        if (!window.qrcode) {
+          await loadExternalScript('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js');
+        }
+      }
+
+      function drawQrToCanvas(canvas, qr, pxSize) {
+        const count = qr.getModuleCount();
+        const margin = qrState.margin;
+        const total = count + margin * 2;
+        const cell = pxSize / total;
+        canvas.width = pxSize;
+        canvas.height = pxSize;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = qrState.bg;
+        ctx.fillRect(0, 0, pxSize, pxSize);
+        ctx.fillStyle = qrState.fg;
+        for (let r = 0; r < count; r++) {
+          for (let c = 0; c < count; c++) {
+            if (qr.isDark(r, c)) {
+              ctx.fillRect(Math.floor((c + margin) * cell), Math.floor((r + margin) * cell), Math.ceil(cell), Math.ceil(cell));
+            }
+          }
+        }
+        if (qrState.brandLogo || qrState.customLogoImg) {
+          const boxSize = Math.round(pxSize * 0.22);
+          const bx = Math.round((pxSize - boxSize) / 2);
+          const by = Math.round((pxSize - boxSize) / 2);
+          ctx.fillStyle = qrState.bg;
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(bx - 6, by - 6, boxSize + 12, boxSize + 12, 12);
+          else ctx.rect(bx - 6, by - 6, boxSize + 12, boxSize + 12);
+          ctx.fill();
+          if (qrState.customLogoImg) {
+            ctx.drawImage(qrState.customLogoImg, bx, by, boxSize, boxSize);
+          } else {
+            ctx.fillStyle = '#ff6115';
+            ctx.beginPath();
+            if (ctx.roundRect) ctx.roundRect(bx, by, boxSize, boxSize, 10);
+            else ctx.rect(bx, by, boxSize, boxSize);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `bold ${Math.round(boxSize * 0.42)}px Inter, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('IPI', pxSize / 2, pxSize / 2 + 1);
+          }
+        }
+      }
+
+      async function renderQrCode() {
+        try {
+          await ensureQrLib();
+          const payload = getQrPayload();
+          $('qrPayloadPreview').textContent = payload;
+          const ec = (qrState.brandLogo || qrState.customLogoImg) ? 'H' : 'M';
+          const qr = window.qrcode(0, ec);
+          qr.addData(payload);
+          qr.make();
+          drawQrToCanvas($('qrPreviewCanvas'), qr, 320);
+        } catch (_) {}
+      }
+
+      document.querySelectorAll('.qr-type-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          qrState.type = btn.dataset.qrType;
+          document.querySelectorAll('.qr-type-btn').forEach((b) => {
+            const act = b.dataset.qrType === qrState.type;
+            b.className = act
+              ? 'qr-type-btn py-2 rounded-xl text-xs font-bold bg-brand-600 text-white transition'
+              : 'qr-type-btn py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition';
+          });
+          ['url', 'text', 'email', 'wifi', 'phone'].forEach((t) => {
+            $('qrField' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('hidden', t !== qrState.type);
+          });
+          renderQrCode();
+        });
+      });
+
+      ['txtQrUrl', 'txtQrText', 'txtQrEmailTo', 'txtQrEmailSub', 'txtQrWifiSsid', 'txtQrWifiPass', 'selQrWifiEnc', 'txtQrPhone'].forEach((id) => {
+        $(id).addEventListener('input', renderQrCode);
+      });
+      $('clrQrFg').addEventListener('input', (e) => { qrState.fg = e.target.value; renderQrCode(); });
+      $('clrQrBg').addEventListener('input', (e) => { qrState.bg = e.target.value; renderQrCode(); });
+      document.querySelectorAll('.qr-preset-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          const [fg, bg] = b.dataset.qrPreset.split(',');
+          qrState.fg = fg; qrState.bg = bg;
+          $('clrQrFg').value = fg; $('clrQrBg').value = bg;
+          renderQrCode();
+        });
+      });
+      $('selQrSize').addEventListener('change', (e) => { qrState.size = parseInt(e.target.value, 10); });
+      $('rngQrMargin').addEventListener('input', (e) => { qrState.margin = parseInt(e.target.value, 10); $('lblQrMargin').textContent = String(qrState.margin); renderQrCode(); });
+      $('chkQrBrandLogo').addEventListener('change', (e) => { qrState.brandLogo = e.target.checked; if (qrState.brandLogo) qrState.customLogoImg = null; renderQrCode(); });
+      $('qrLogoInput').addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const url = URL.createObjectURL(f);
+        const im = new Image();
+        im.onload = () => { qrState.customLogoImg = im; $('chkQrBrandLogo').checked = false; qrState.brandLogo = false; renderQrCode(); toast('Center logo applied!', 'success'); };
+        im.src = url;
+        e.target.value = '';
+      });
+
+      $('btnQrDownloadPng').addEventListener('click', async () => {
+        await ensureQrLib();
+        const ec = (qrState.brandLogo || qrState.customLogoImg) ? 'H' : 'M';
+        const qr = window.qrcode(0, ec);
+        qr.addData(getQrPayload());
+        qr.make();
+        const c = document.createElement('canvas');
+        drawQrToCanvas(c, qr, qrState.size);
+        c.toBlob((blob) => {
+          if (!blob) return;
+          downloadBlob(blob, `qr-code-${qrState.size}px.png`);
+          toast(`Downloaded ${qrState.size}×${qrState.size} PNG QR code!`, 'success');
+        }, 'image/png');
+      });
+
+      $('btnQrDownloadSvg').addEventListener('click', async () => {
+        await ensureQrLib();
+        const ec = (qrState.brandLogo || qrState.customLogoImg) ? 'H' : 'M';
+        const qr = window.qrcode(0, ec);
+        qr.addData(getQrPayload());
+        qr.make();
+        const count = qr.getModuleCount();
+        const m = qrState.margin;
+        const total = count + m * 2;
+        let rects = `<rect width="100%" height="100%" fill="${qrState.bg}"/>`;
+        for (let r = 0; r < count; r++) {
+          for (let c = 0; c < count; c++) {
+            if (qr.isDark(r, c)) rects += `<rect x="${c + m}" y="${r + m}" width="1" height="1" fill="${qrState.fg}"/>`;
+          }
+        }
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" shape-rendering="crispEdges">${rects}</svg>`;
+        downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), 'qr-code-vector.svg');
+        toast('Downloaded crisp vector SVG QR code!', 'success');
+      });
+
+      $('btnQrCopyPng').addEventListener('click', async () => {
+        try {
+          const blob = await new Promise((res) => $('qrPreviewCanvas').toBlob(res, 'image/png'));
+          if (blob && navigator.clipboard && window.ClipboardItem) {
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+            toast('Copied QR code to clipboard!', 'success');
+          }
+        } catch (_) { toast('Use Download PNG to save this QR code.', 'info'); }
+      });
+
+      // ==================== ONE-CLICK PWA INSTALL PROMPT ====================
+      let deferredInstallPrompt = null;
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        $('btnInstallApp').classList.remove('hidden');
+        $('btnInstallApp').classList.add('inline-flex');
+      });
+      $('btnInstallApp').addEventListener('click', async () => {
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          const choice = await deferredInstallPrompt.userChoice;
+          if (choice && choice.outcome === 'accepted') toast('WebP Studio installed!', 'success');
+          deferredInstallPrompt = null;
+          $('btnInstallApp').classList.add('hidden');
+        } else {
+          toast('To install: tap Share → "Add to Home Screen" (iOS) or the install icon in your browser address bar.', 'info');
+        }
+      });
+
+      // Restore last active workspace tab from localStorage
+      try {
+        const lastTab = localStorage.getItem('webp_studio_last_tab_v1');
+        if (lastTab && STUDIO_MODES.some((m) => m.id === lastTab)) {
+          setStudioMode(lastTab, true);
+        }
+      } catch (_) {}
+
+      // ==================== PER-APP ACCESSIBILITY CONTROLS (APPLE HIG) ====================
+      const A11Y_KEY = 'webp_studio_a11y_v1';
+      const a11yState = { largeText: false, highContrast: false, reduceMotion: false };
+
+      function applyA11yState() {
+        const root = document.documentElement;
+        root.classList.toggle('a11y-large-text', a11yState.largeText);
+        root.classList.toggle('a11y-high-contrast', a11yState.highContrast);
+        root.classList.toggle('a11y-reduce-motion', a11yState.reduceMotion);
+        const setSw = (id, on) => {
+          const el = $(id);
+          if (!el) return;
+          el.setAttribute('aria-checked', on ? 'true' : 'false');
+          el.classList.toggle('bg-brand-600', on);
+          el.classList.toggle('bg-slate-300', !on);
+          el.classList.toggle('dark:bg-slate-700', !on);
+          const knob = el.firstElementChild;
+          if (knob) knob.style.transform = on ? 'translateX(20px)' : 'translateX(0)';
+        };
+        setSw('swA11yLargeText', a11yState.largeText);
+        setSw('swA11yContrast', a11yState.highContrast);
+        setSw('swA11yMotion', a11yState.reduceMotion);
+        try { localStorage.setItem(A11Y_KEY, JSON.stringify(a11yState)); } catch (_) {}
+      }
+
+      try {
+        const savedA11y = JSON.parse(localStorage.getItem(A11Y_KEY) || 'null');
+        if (savedA11y) {
+          a11yState.largeText = !!savedA11y.largeText;
+          a11yState.highContrast = !!savedA11y.highContrast;
+          a11yState.reduceMotion = !!savedA11y.reduceMotion;
+        }
+      } catch (_) {}
+      applyA11yState();
+
+      function closePopovers() {
+        $('a11yPopover').classList.add('hidden');
+        $('recentPopover').classList.add('hidden');
+        $('btnA11yMenu').setAttribute('aria-expanded', 'false');
+        $('btnRecentExports').setAttribute('aria-expanded', 'false');
+      }
+
+      $('btnA11yMenu').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const wasOpen = !$('a11yPopover').classList.contains('hidden');
+        closePopovers();
+        if (!wasOpen) {
+          $('a11yPopover').classList.remove('hidden');
+          $('btnA11yMenu').setAttribute('aria-expanded', 'true');
+        }
+      });
+      $('btnCloseA11y').addEventListener('click', closePopovers);
+      $('swA11yLargeText').addEventListener('click', () => { a11yState.largeText = !a11yState.largeText; applyA11yState(); announceSR(`Larger text ${a11yState.largeText ? 'enabled' : 'disabled'}`); });
+      $('swA11yContrast').addEventListener('click', () => { a11yState.highContrast = !a11yState.highContrast; applyA11yState(); announceSR(`High contrast ${a11yState.highContrast ? 'enabled' : 'disabled'}`); });
+      $('swA11yMotion').addEventListener('click', () => { a11yState.reduceMotion = !a11yState.reduceMotion; applyA11yState(); announceSR(`Reduce motion ${a11yState.reduceMotion ? 'enabled' : 'disabled'}`); });
+      $('btnResetA11y').addEventListener('click', () => {
+        a11yState.largeText = false; a11yState.highContrast = false; a11yState.reduceMotion = false;
+        applyA11yState();
+        toast('Accessibility settings reset.', 'info');
+      });
+
+      // ==================== SESSION RECENT EXPORTS DRAWER ====================
+      const recentExports = [];
+      function renderRecentExports() {
+        const btn = $('btnRecentExports');
+        const list = $('recentExportsList');
+        if (!recentExports.length) {
+          btn.classList.add('hidden');
+          btn.classList.remove('inline-flex');
+          return;
+        }
+        btn.classList.remove('hidden');
+        btn.classList.add('inline-flex');
+        $('recentExportsBadge').textContent = String(recentExports.length);
+        list.innerHTML = '';
+        recentExports.forEach((rec) => {
+          const row = document.createElement('div');
+          row.className = 'p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/70 flex items-center justify-between gap-2';
+          const isImg = rec.blob.type && rec.blob.type.startsWith('image/');
+          row.innerHTML = `
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-bold text-slate-900 dark:text-white truncate" title="${rec.filename.replace(/"/g, '&quot;')}">${rec.filename}</div>
+              <div class="text-[10px] text-slate-500 dark:text-slate-400">${formatBytes(rec.blob.size)} &bull; ${rec.time}</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              ${isImg ? '<button type="button" data-rec-act="upscale" class="px-2 py-1 rounded-lg text-[10px] font-semibold bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 hover:bg-brand-100 transition" title="Open in AI Upscaler">2×</button>' : ''}
+              <button type="button" data-rec-act="dl" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-brand-600 hover:bg-brand-700 text-white transition">Save</button>
+            </div>
+          `;
+          row.querySelector('[data-rec-act="dl"]').addEventListener('click', () => {
+            const u = URL.createObjectURL(rec.blob);
+            const a = document.createElement('a');
+            a.href = u; a.download = rec.filename;
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(u), 1000);
+          });
+          const upBtn = row.querySelector('[data-rec-act="upscale"]');
+          if (upBtn) {
+            upBtn.addEventListener('click', () => {
+              closePopovers();
+              const f = new File([rec.blob], rec.filename, { type: rec.blob.type });
+              if (window.__webpStudioOpenUpscale) window.__webpStudioOpenUpscale(f);
+            });
+          }
+          list.appendChild(row);
+        });
+      }
+
+      window.__webpStudioRecordExport = (blob, filename, source) => {
+        if (!blob || !filename) return;
+        const now = new Date();
+        const time = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        recentExports.unshift({ blob, filename, source: source || 'Export', time });
+        if (recentExports.length > 6) recentExports.length = 6;
+        renderRecentExports();
+      };
+
+      $('btnRecentExports').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const wasOpen = !$('recentPopover').classList.contains('hidden');
+        closePopovers();
+        if (!wasOpen) {
+          $('recentPopover').classList.remove('hidden');
+          $('btnRecentExports').setAttribute('aria-expanded', 'true');
+        }
+      });
+      $('btnCloseRecent').addEventListener('click', closePopovers);
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#a11yPopover') && !e.target.closest('#btnA11yMenu') && !e.target.closest('#recentPopover') && !e.target.closest('#btnRecentExports')) {
+          closePopovers();
+        }
+      });
+
+      // ==================== KEYBOARD SHORTCUTS (1–5, ?) & WCAG 2.2 MODAL FOCUS TRAP ====================
+      let lastFocusBeforeModal = null;
+      function openShortcutsModal() {
+        closePopovers();
+        lastFocusBeforeModal = document.activeElement;
+        $('shortcutsModal').classList.remove('hidden');
+        setTimeout(() => $('btnCloseShortcuts').focus(), 20);
+      }
+      function closeShortcutsModal() {
+        $('shortcutsModal').classList.add('hidden');
+        if (lastFocusBeforeModal && lastFocusBeforeModal.focus) lastFocusBeforeModal.focus();
+      }
+      $('btnOpenShortcutsFromA11y').addEventListener('click', openShortcutsModal);
+      $('btnCloseShortcuts').addEventListener('click', closeShortcutsModal);
+      $('shortcutsModal').addEventListener('click', (e) => { if (e.target === $('shortcutsModal')) closeShortcutsModal(); });
+
+      window.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName || '').toLowerCase();
+        const typing = tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable);
+
+        // Focus trap inside active modal dialogs
+        const openDialog = ['cmdKModal', 'shortcutsModal', 'compareModal'].map((id) => $(id)).find((el) => el && !el.classList.contains('hidden'));
+        if (openDialog && e.key === 'Tab') {
+          const focusables = Array.from(openDialog.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])')).filter((el) => el.offsetParent !== null);
+          if (focusables.length) {
+            const first = focusables[0], last = focusables[focusables.length - 1];
+            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+            else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+          }
+          return;
+        }
+        if (e.key === 'Escape') {
+          closePopovers();
+          if (!$('shortcutsModal').classList.contains('hidden')) closeShortcutsModal();
+          return;
+        }
+        if (typing || e.metaKey || e.ctrlKey || e.altKey || openDialog) return;
+        if (e.key === '?') { e.preventDefault(); openShortcutsModal(); }
+        else if (e.key >= '1' && e.key <= '5') {
+          const m = STUDIO_MODES[parseInt(e.key, 10) - 1];
+          if (m) setStudioMode(m.id);
+        }
+      });
+
+      // ==================== SMART GLOBAL DRAG-AND-DROP ROUTER ====================
+      let globalDragDepth = 0;
+      window.addEventListener('dragenter', (e) => {
+        if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes('Files')) return;
+        globalDragDepth++;
+        $('globalDropOverlay').classList.remove('hidden');
+      });
+      window.addEventListener('dragover', (e) => {
+        if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) e.preventDefault();
+      });
+      window.addEventListener('dragleave', () => {
+        globalDragDepth = Math.max(0, globalDragDepth - 1);
+        if (globalDragDepth === 0) $('globalDropOverlay').classList.add('hidden');
+      });
+      window.addEventListener('drop', (e) => {
+        globalDragDepth = 0;
+        $('globalDropOverlay').classList.add('hidden');
+        // If dropped directly inside an existing dropzone, let that dropzone handle it
+        if (e.target && e.target.closest && e.target.closest('#dropZone, #upscaleDropzone, #bgDropzone, #pdfDropzone')) return;
+        const files = e.dataTransfer && e.dataTransfer.files ? Array.from(e.dataTransfer.files) : [];
+        if (!files.length) return;
+        e.preventDefault();
+        const pdfs = files.filter((f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
+        const imgs = files.filter((f) => f.type && f.type.startsWith('image/'));
+        if (pdfs.length) {
+          setStudioMode('pdf');
+          openPdfTool(pdfs.length > 1 ? 'merge' : 'compress');
+          toast(`Opened ${pdfs.length > 1 ? 'Merge PDF' : 'Compress PDF'} — drop your PDF into the stage to process.`, 'info');
+        } else if (imgs.length) {
+          if (!$('upscaleStudioView').classList.contains('hidden')) {
+            loadUpscaleFiles(imgs);
+          } else if (!$('bgStudioView').classList.contains('hidden')) {
+            loadBgFile(imgs[0]);
+          } else {
+            setStudioMode('image');
+            if (window.__webpStudioAddFiles) window.__webpStudioAddFiles(imgs);
+          }
+        }
+      });
 
       renderPdfToolGrid();
     })();
