@@ -2782,7 +2782,6 @@
 
       // ---------- Downloads ----------
       function triggerBlobDownload(blob, filename) {
-        if (window.__webpStudioRecordExport) window.__webpStudioRecordExport(blob, filename, 'Image Converter');
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -2791,6 +2790,7 @@
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
+        try { if (window.__webpStudioRecordExport) window.__webpStudioRecordExport(blob, filename, 'Image Converter'); } catch (_) {}
       }
 
       async function downloadAllAsZip() {
@@ -3644,8 +3644,15 @@
         }, 2800);
       }
 
+      function formatBytes(bytes) {
+        if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+        const units = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+        const val = bytes / Math.pow(1024, i);
+        return `${val < 10 && i > 0 ? val.toFixed(2) : val.toFixed(1)} ${units[i]}`;
+      }
+
       function downloadBlob(blob, filename) {
-        if (window.__webpStudioRecordExport) window.__webpStudioRecordExport(blob, filename, 'Toolkit');
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -3654,6 +3661,7 @@
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
+        try { if (window.__webpStudioRecordExport) window.__webpStudioRecordExport(blob, filename, 'Toolkit'); } catch (_) {}
       }
 
       function hexToRgb01(hex) {
@@ -5743,7 +5751,10 @@
         if (upscaleState.srcW && upscaleState.srcH) {
           const targetW = upscaleState.srcW * s;
           const targetH = upscaleState.srcH * s;
-          hintEl.textContent = `Target output: ${targetW.toLocaleString()} × ${targetH.toLocaleString()} px (${s}×)`;
+          const maxD = Math.max(upscaleState.srcW, upscaleState.srcH);
+          const aiCap = upscaleState.engine === 'ai-medium' ? 768 : 1024;
+          const capNote = (upscaleState.engine !== 'crisp' && maxD > aiCap) ? ` • Large photo: auto-uses Instant Crisp (> ${aiCap}px)` : '';
+          hintEl.textContent = `Target output: ${targetW.toLocaleString()} × ${targetH.toLocaleString()} px (${s}×)${capNote}`;
           $('upscaleDimsMeta').textContent = upscaleState.outBlob
             ? `Original: ${upscaleState.srcW}×${upscaleState.srcH} (${formatBytes(upscaleState.file.size)}) → Upscaled: ${upscaleState.outW}×${upscaleState.outH} (${formatBytes(upscaleState.outBlob.size)})`
             : `Original: ${upscaleState.srcW}×${upscaleState.srcH} px (${formatBytes(upscaleState.file.size)}) → Ready for ${s}× upscale`;
@@ -5965,15 +5976,27 @@
             resultCanvas = runCrispUpscaleCanvas(upscaleState.srcImg, upscaleState.scale, upscaleState.sharpness);
             setProgress('Encoding output image...', 90);
           } else {
+            const maxDim = Math.max(upscaleState.srcW, upscaleState.srcH);
+            const aiLimit = upscaleState.engine === 'ai-medium' ? 768 : 1024;
+            if (maxDim > aiLimit) {
+              toast(`Image is ${upscaleState.srcW}×${upscaleState.srcH}px (above browser AI limit of ${aiLimit}px) — using Instant Crisp so your browser stays fast.`, 'info');
+              usedLabel = `Instant Crisp ${upscaleState.scale}× (Large Photo)`;
+              setProgress(`Upscaling large photo (${upscaleState.scale}×) with Instant Crisp...`, 55);
+              await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 20)));
+              resultCanvas = runCrispUpscaleCanvas(upscaleState.srcImg, upscaleState.scale, Math.max(25, upscaleState.sharpness));
+              setProgress('Encoding output image...', 90);
+            } else {
             try {
               const { upscaler, label } = await getEsrganUpscaler(upscaleState.engine, upscaleState.scale, setProgress);
+              if (window.tf && window.tf.ready) await window.tf.ready();
               usedLabel = label;
               setProgress(`Running ${label} neural network (tiled)...`, 40);
-              const patchSize = Math.max(upscaleState.srcW, upscaleState.srcH) > 400 ? 64 : 96;
+              const patchSize = maxDim > 320 ? 48 : 64;
               const dataUrl = await upscaler.upscale(upscaleState.srcImg, {
                 output: 'base64',
                 patchSize,
                 padding: 4,
+                awaitNextFrame: true,
                 signal: upscaleState.abortCtrl.signal,
                 progress: (pct) => {
                   const mapped = 40 + pct * 52;
@@ -6004,6 +6027,7 @@
               usedLabel = `Instant Crisp ${upscaleState.scale}× (Fallback)`;
               setProgress('Running Instant Crisp fallback...', 65);
               resultCanvas = runCrispUpscaleCanvas(upscaleState.srcImg, upscaleState.scale, Math.max(35, upscaleState.sharpness));
+            }
             }
           }
 
